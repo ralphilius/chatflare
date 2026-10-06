@@ -45,5 +45,5 @@ const info = await call("getWebhookInfo", {});
 console.log("Webhook:", info.url);
 console.log(
   "\nDone. Reminder: the supergroup must have Topics enabled and the bot must be an admin.\n" +
-    "Set TELEGRAM_CHAT_ID to the group's id (negative, starts with -100) in wrangler.toml [vars].",
+    "Set TELEGRAM_CHAT_ID to the group's id (negative, starts with -100) in the Cloudflare dashboard (Settings -> Variables and Secrets).",
 );
