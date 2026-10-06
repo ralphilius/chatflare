@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>chatflare — agent console (dev)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1117; color: #e8eaf0; min-height: 100vh; padding: 32px 20px;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: 260px 1fr; gap: 20px; }
+    h1 { font-size: 20px; margin-bottom: 4px; grid-column: 1 / -1; }
+    .note { grid-column: 1 / -1; color: #8a8f9e; font-size: 13px; margin-bottom: 8px; }
+    .note code { background: #1b1e27; padding: 1px 6px; border-radius: 5px; color: #c8d0ff; }
+    #sessions { display: flex; flex-direction: column; gap: 8px; }
+    .sess {
+      background: #1b1e27; border: 1px solid #2a2e3b; border-radius: 10px;
+      padding: 10px 12px; cursor: pointer; text-align: left; color: inherit;
+      font: inherit;
+    }
+    .sess:hover, .sess.active { border-color: #5865f2; }
+    .sess .n { font-weight: 600; font-size: 14px; }
+    .sess .e { font-size: 12px; color: #8a8f9e; }
+    .sess .t { font-size: 11px; color: #6b7080; margin-top: 4px; }
+    #thread { background: #1b1e27; border: 1px solid #2a2e3b; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; min-height: 380px; }
+    #msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px; }
+    .m { max-width: 80%; padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+    .m.visitor { align-self: flex-start; background: #2a2e3b; }
+    .m.agent { align-self: flex-end; background: #5865f2; }
+    .empty { color: #6b7080; font-size: 14px; text-align: center; margin: auto; }
+    #reply { display: flex; gap: 8px; margin-top: 12px; }
+    #reply input {
+      flex: 1; background: #12141b; border: 1px solid #2a2e3b; color: #e8eaf0;
+      border-radius: 8px; padding: 9px 10px; font: inherit; outline: none;
+    }
+    #reply button {
+      background: #5865f2; border: none; color: #fff; border-radius: 8px;
+      padding: 0 16px; font: inherit; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Agent console</h1>
+    <p class="note">Dev-adapter only — lists sessions registered on this Worker's router. With <code>INBOX_ADAPTER="telegram"</code>, agents reply from Telegram instead.</p>
+    <div id="sessions"></div>
+    <div id="thread">
+      <div id="msgs"><div class="empty">Pick a session on the left.</div></div>
+      <div id="reply">
+        <input id="replyText" placeholder="Reply as agent…" disabled>
+        <button id="replyBtn" disabled>Reply</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sessionsEl = document.getElementById("sessions");
+    const msgsEl = document.getElementById("msgs");
+    const replyInput = document.getElementById("replyText");
+    const replyBtn = document.getElementById("replyBtn");
+    let current = null;
+    let token = sessionStorage.getItem("chatflare:dev-token") || "";
+
+    // apiFetch wraps fetch with the optional bearer token; on 401 it prompts
+    // once, stores the token for this tab, and retries.
+    async function apiFetch(url, opts = {}) {
+      const withAuth = () => {
+        const headers = new Headers(opts.headers || {});
+        if (token) headers.set("Authorization", `Bearer ${token}`);
+        return fetch(url, { ...opts, headers });
+      };
+      let res = await withAuth();
+      if (res.status === 401) {
+        token = prompt("Dev console token (DEV_CONSOLE_TOKEN):") || "";
+        sessionStorage.setItem("chatflare:dev-token", token);
+        res = await withAuth();
+      }
+      return res;
+    }
+
+    async function loadSessions() {
+      const res = await apiFetch("/api/dev/sessions");
+      if (!res.ok) {
+        sessionsEl.innerHTML = '<div class="empty">Dev adapter is off.</div>';
+        return;
+      }
+      const sessions = await res.json();
+      sessionsEl.innerHTML = "";
+      for (const s of sessions) {
+        const b = document.createElement("button");
+        b.className = "sess" + (s.sessionId === current ? " active" : "");
+        b.innerHTML = "";
+        const n = document.createElement("div"); n.className = "n"; n.textContent = s.name;
+        const e = document.createElement("div"); e.className = "e"; e.textContent = s.email;
+        const t = document.createElement("div"); t.className = "t";
+        t.textContent = new Date(s.lastActive).toLocaleTimeString();
+        b.append(n, e, t);
+        b.onclick = () => { current = s.sessionId; loadSessions(); loadThread(); };
+        sessionsEl.appendChild(b);
+      }
+      if (!sessions.length) sessionsEl.innerHTML = '<div class="empty">No sessions yet.</div>';
+    }
+
+    async function loadThread() {
+      if (!current) return;
+      const res = await apiFetch(`/api/dev/thread/${current}`);
+      const data = await res.json();
+      msgsEl.innerHTML = "";
+      const history = data.history ?? [];
+      if (!history.length) {
+        msgsEl.innerHTML = '<div class="empty">No messages yet.</div>';
+      }
+      for (const m of history) {
+        const el = document.createElement("div");
+        el.className = `m ${m.from}`;
+        el.textContent = (m.from === "agent" ? `[${m.agentName ?? "agent"}] ` : "") + m.text;
+        msgsEl.appendChild(el);
+      }
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+      replyInput.disabled = replyBtn.disabled = false;
+    }
+
+    async function sendReply() {
+      const text = replyInput.value.trim();
+      if (!text || !current) return;
+      replyInput.value = "";
+      await apiFetch(`/api/dev/thread/${current}/reply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, agentName: "Agent" }),
+      });
+      loadThread();
+    }
+    replyBtn.onclick = sendReply;
+    replyInput.onkeydown = (e) => { if (e.key === "Enter") sendReply(); };
+
+    loadSessions();
+    setInterval(() => { loadSessions(); if (current) loadThread(); }, 3000);
+  </script>
+</body>
+</html>
