@@ -17,6 +17,10 @@ interface StoredState {
   user: VisitorInfo;
   threadId: string | null;
   createdAt: number;
+  // Setup progress flags so a failed init can retry each step without
+  // duplicating work (e.g. creating a second inbox topic).
+  registered: boolean; // RouterDO knows sessionId/threadId/email
+  greeted: boolean;    // greeting/context message posted to the thread
 }
 
 function adapterFor(env: Env): InboxAdapter {
@@ -26,6 +30,9 @@ function adapterFor(env: Env): InboxAdapter {
 export class ChatSessionDO extends DurableObject<Env> {
   private state: StoredState | null = null;
   private history: ChatMessage[] = [];
+  // Serializes init handling — two sockets racing init on one session must
+  // not both run setup (duplicate inbox topics, double greetings).
+  private initChain: Promise<void> = Promise.resolve();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -107,10 +114,28 @@ export class ChatSessionDO extends DurableObject<Env> {
       return;
     }
 
-    if (event.type === "init") {
-      await this.handleInit(ws, event.data);
-    } else if (event.type === "message") {
-      await this.handleVisitorMessage(ws, event.data?.text);
+    try {
+      if (event.type === "init") {
+        // Queue behind any in-flight init so the loser sees a complete state
+        // and resumes instead of duplicating setup work.
+        this.initChain = this.initChain.then(async () => {
+          try {
+            await this.handleInit(ws, event.data);
+          } catch (err) {
+            console.error("handling init failed", err);
+            this.send(ws, {
+              type: "error",
+              data: { message: "Something went wrong. Try again." },
+            });
+          }
+        });
+        await this.initChain;
+      } else if (event.type === "message") {
+        await this.handleVisitorMessage(ws, event.data?.text);
+      }
+    } catch (err) {
+      console.error(`handling ${event.type} failed`, err);
+      this.send(ws, { type: "error", data: { message: "Something went wrong. Try again." } });
     }
   }
 
@@ -143,36 +168,68 @@ export class ChatSessionDO extends DurableObject<Env> {
 
     const sessionId = this.ctx.id.toString();
     this.state = {
-      user: this.state?.user ?? checked.value,
+      // Latest form values win everywhere: a resume re-sends the stored ones,
+      // and an edited resubmit carries the correction into register/greet so
+      // the router mapping, greeting, and history all show one identity.
+      user: checked.value,
       threadId: this.state?.threadId ?? null,
       createdAt: this.state?.createdAt ?? Date.now(),
+      // Pre-flag persisted state: a stored threadId was registered+greeted
+      // when it was created under the previous schema.
+      registered: this.state?.registered ?? Boolean(this.state?.threadId),
+      greeted: this.state?.greeted ?? Boolean(this.state?.threadId),
     };
 
-    // Thread: keep the stored one, else reuse the visitor's last thread inside
-    // the 90-day window, else create a new one via the adapter.
-    if (!this.state.threadId) {
+    // Setup runs as resumable steps; on failure we report it and keep whatever
+    // progress state holds, so a retry continues where it stopped instead of
+    // duplicating work (e.g. a second inbox topic, a lost greeting).
+    try {
       const adapter = adapterFor(this.env);
       const router = this.routerStub();
-      const reuseRes = await router.fetch(
-        `https://router/by-email?email=${encodeURIComponent(checked.value.email)}`,
-      );
-      const reuse = (await reuseRes.json()) as { threadId: string; updatedAt: number } | null;
 
-      let reusedThread = false;
-      if (reuse?.threadId && Date.now() - reuse.updatedAt < REUSE_WINDOW_MS) {
-        this.state.threadId = reuse.threadId;
-        reusedThread = true;
-      } else {
-        this.state.threadId = await adapter.ensureThread(this.env, sessionId, checked.value);
+      // Thread: keep the stored one, else reuse the visitor's last thread
+      // inside the 90-day window, else create a new one via the adapter.
+      if (!this.state.threadId) {
+        const reuseRes = await router.fetch(
+          `https://router/by-email?email=${encodeURIComponent(checked.value.email)}`,
+        );
+        const reuse = (await reuseRes.json()) as { threadId: string; updatedAt: number } | null;
+
+        if (reuse?.threadId && Date.now() - reuse.updatedAt < REUSE_WINDOW_MS) {
+          this.state.threadId = reuse.threadId;
+          this.state.greeted = true; // already greeted when the thread was created
+        } else {
+          this.state.threadId = await adapter.ensureThread(this.env, sessionId, checked.value);
+          this.state.greeted = false;
+        }
       }
 
-      await router.fetch("https://router/register", {
-        method: "POST",
-        body: JSON.stringify({ sessionId, user: checked.value, threadId: this.state.threadId }),
+      if (!this.state.registered) {
+        await router.fetch("https://router/register", {
+          method: "POST",
+          body: JSON.stringify({ sessionId, user: checked.value, threadId: this.state.threadId }),
+        });
+        this.state.registered = true;
+      }
+
+      if (!this.state.greeted && adapter.greet) {
+        await adapter.greet(this.env, this.state.threadId!, checked.value);
+        this.state.greeted = true;
+      }
+    } catch (err) {
+      // Persist whatever progress this attempt made — the DO may hibernate
+      // before the visitor resubmits, and an unpersisted threadId would
+      // restart setup from scratch (duplicate inbox topic, lost greeting).
+      try {
+        await this.persist();
+      } catch {
+        // keep the original setup error for the report below
+      }
+      this.send(ws, {
+        type: "error",
+        data: { message: `Could not start chat: ${(err as Error).message}` },
       });
-      if (!reusedThread && adapter.greet) {
-        await adapter.greet(this.env, this.state.threadId, checked.value);
-      }
+      return;
     }
 
     await this.persist();
@@ -216,10 +273,12 @@ export class ChatSessionDO extends DurableObject<Env> {
     const msg: ChatMessage = { from: "visitor", text: checked.value, ts: Date.now() };
     await this.appendHistory(msg);
     this.send(ws, { type: "sent", data: { ts: msg.ts } });
-    void this.routerStub().fetch("https://router/touch", {
-      method: "POST",
-      body: JSON.stringify({ sessionId: this.ctx.id.toString() }),
-    });
+    void this.routerStub()
+      .fetch("https://router/touch", {
+        method: "POST",
+        body: JSON.stringify({ sessionId: this.ctx.id.toString() }),
+      })
+      .catch((err) => console.error("router touch failed", err));
   }
 
   // ---- inbound agent replies (webhook / dev console) ---------------------
@@ -244,7 +303,8 @@ export class ChatSessionDO extends DurableObject<Env> {
         from: "agent",
         text: checked.value,
         ts: Date.now(),
-        agentName: body.agentName,
+        agentName:
+          typeof body.agentName === "string" ? body.agentName.slice(0, 80) : undefined,
       };
       await this.appendHistory(msg);
       // Broadcast: a session can legitimately have several sockets (same chat
