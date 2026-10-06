@@ -47,7 +47,8 @@ http://localhost:8787/agent.html in a second tab and reply as the agent.
 
 ## Configuration
 
-`worker/wrangler.toml` `[vars]`:
+`wrangler.toml` `[vars]` (or the Cloudflare dashboard — `keep_vars = true` keeps
+dashboard-managed values on deploy):
 
 | var | purpose |
 | --- | --- |
@@ -58,7 +59,12 @@ http://localhost:8787/agent.html in a second tab and reply as the agent.
 
 Secrets (`wrangler secret put` or `.dev.vars` locally):
 
-`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`.
+`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`,
+`DEV_CONSOLE_TOKEN` (locks `/api/dev/*` behind a bearer token when set).
+
+Deploy with `npm run deploy` (runs the widget build itself via `[build].command`)
+or connect the repo to Workers Builds — a bare `npx wrangler deploy` works
+because `wrangler.toml` lives at the repo root.
 
 ## Go live on Telegram
 

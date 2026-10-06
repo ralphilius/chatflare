@@ -5,12 +5,12 @@
   "type": "module",
   "description": "Lightweight support chat widget: Cloudflare Worker + Durable Objects + pluggable team inbox (Telegram first)",
   "scripts": {
-    "dev": "wrangler dev --config worker/wrangler.toml",
+    "dev": "wrangler dev",
     "build": "esbuild widget/src/chat-widget.ts --bundle --minify --format=iife --target=es2020 --outfile=demo/chat-widget.js",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test worker/test/*.test.ts",
     "e2e": "node scripts/e2e.mjs",
-    "deploy": "npm run build && wrangler deploy --config worker/wrangler.toml",
+    "deploy": "wrangler deploy",
     "setup:telegram": "node scripts/setup-telegram.mjs"
   },
   "devDependencies": {
