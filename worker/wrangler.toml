@@ -2,6 +2,10 @@ name = "chatflare"
 main = "src/index.ts"
 compatibility_date = "2025-10-01"
 
+# Keep vars set in the Cloudflare dashboard — `wrangler deploy` won't delete
+# them. Manage [vars] in the file, the UI, or both.
+keep_vars = true
+
 [vars]
 # "dev" uses the built-in dev adapter (messages stay in the Worker, reply via /agent.html).
 # "telegram" relays to a Telegram supergroup with Topics enabled.
