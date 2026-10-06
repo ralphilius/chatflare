@@ -61,9 +61,27 @@
     const replyInput = document.getElementById("replyText");
     const replyBtn = document.getElementById("replyBtn");
     let current = null;
+    let token = sessionStorage.getItem("chatflare:dev-token") || "";
+
+    // apiFetch wraps fetch with the optional bearer token; on 401 it prompts
+    // once, stores the token for this tab, and retries.
+    async function apiFetch(url, opts = {}) {
+      const withAuth = () => {
+        const headers = new Headers(opts.headers || {});
+        if (token) headers.set("Authorization", `Bearer ${token}`);
+        return fetch(url, { ...opts, headers });
+      };
+      let res = await withAuth();
+      if (res.status === 401) {
+        token = prompt("Dev console token (DEV_CONSOLE_TOKEN):") || "";
+        sessionStorage.setItem("chatflare:dev-token", token);
+        res = await withAuth();
+      }
+      return res;
+    }
 
     async function loadSessions() {
-      const res = await fetch("/api/dev/sessions");
+      const res = await apiFetch("/api/dev/sessions");
       if (!res.ok) {
         sessionsEl.innerHTML = '<div class="empty">Dev adapter is off.</div>';
         return;
@@ -87,7 +105,7 @@
 
     async function loadThread() {
       if (!current) return;
-      const res = await fetch(`/api/dev/thread/${current}`);
+      const res = await apiFetch(`/api/dev/thread/${current}`);
       const data = await res.json();
       msgsEl.innerHTML = "";
       const history = data.history ?? [];
@@ -108,7 +126,7 @@
       const text = replyInput.value.trim();
       if (!text || !current) return;
       replyInput.value = "";
-      await fetch(`/api/dev/thread/${current}/reply`, {
+      await apiFetch(`/api/dev/thread/${current}/reply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, agentName: "Agent" }),

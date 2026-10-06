@@ -20,6 +20,10 @@ TELEGRAM_CHAT_ID = ""
 #   TELEGRAM_WEBHOOK_SECRET   - random string; Telegram sends it back in the
 #                               X-Telegram-Bot-Api-Secret-Token header on each update
 #   TURNSTILE_SECRET_KEY      - Cloudflare Turnstile secret (only if site key set)
+#   DEV_CONSOLE_TOKEN         - optional; when set, /api/dev/* requires it as a
+#                               bearer token. Set this if you ever deploy with
+#                               INBOX_ADAPTER="dev" — those endpoints expose
+#                               every session's messages.
 
 [[durable_objects.bindings]]
 name = "CHAT_SESSIONS"

@@ -12,6 +12,7 @@ export interface Env {
   TELEGRAM_CHAT_ID: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
+  DEV_CONSOLE_TOKEN?: string;
 }
 
 export interface VisitorInfo {
