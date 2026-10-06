@@ -34,6 +34,30 @@ TELEGRAM_CHAT_ID = ""
 #                               INBOX_ADAPTER="dev" — those endpoints expose
 #                               every session's messages.
 
+# Preview deployments (`npx wrangler preview`, run by Workers Builds on every
+# branch) do NOT inherit production settings — everything they need goes here.
+# Previews run the dev adapter so they never touch the real Telegram group.
+[previews.vars]
+INBOX_ADAPTER = "dev"
+ALLOWED_ORIGINS = "*"
+TURNSTILE_SITE_KEY = ""
+TELEGRAM_CHAT_ID = ""
+# Committed on purpose: previews can't store secrets in this file, and the
+# repo is private — this acts as a team-shared password locking the preview
+# dev console. For a real secret: `wrangler preview base-config secret put`.
+DEV_CONSOLE_TOKEN = "***REMOVED***"
+
+# Each preview gets its own DO namespace + storage automatically, but the
+# binding names must be re-declared here or env.CHAT_SESSIONS/env.ROUTER are
+# undefined at runtime (every DO call throws).
+[[previews.durable_objects.bindings]]
+name = "CHAT_SESSIONS"
+class_name = "ChatSessionDO"
+
+[[previews.durable_objects.bindings]]
+name = "ROUTER"
+class_name = "RouterDO"
+
 [[durable_objects.bindings]]
 name = "CHAT_SESSIONS"
 class_name = "ChatSessionDO"

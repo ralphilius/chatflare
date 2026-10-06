@@ -213,6 +213,9 @@ class ChatWidget extends HTMLElement {
   // ---- views --------------------------------------------------------------
 
   private renderForm(prefill?: { name?: string; email?: string; error?: string }) {
+    // Any Turnstile widget mounted in the form dies with this DOM — clear the
+    // id so mountTurnstile renders a fresh one and resubmits get a live token.
+    this.turnstileWidgetId = null;
     this.bodyEl.innerHTML = `
       <form class="setup">
         ${prefill?.error ? `<div class="formerr"></div>` : ""}
@@ -321,10 +324,33 @@ class ChatWidget extends HTMLElement {
   private beginSession(name: string, email: string, turnstileToken?: string) {
     this.pendingUser = { name, email, turnstileToken };
     this.renderChat();
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      // Socket from a failed attempt is still open and bound to the same
+      // session DO — resend init so the server can resume its setup where
+      // it stopped (a fresh socket would get a new DO and lose progress).
+      this.sendInit();
+      return;
+    }
     this.connect(this.session?.sessionId);
   }
 
   private pendingUser: { name: string; email: string; turnstileToken?: string } | null = null;
+
+  private sendInit() {
+    const user = this.pendingUser ?? this.session;
+    if (!user || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    this.ws.send(
+      JSON.stringify({
+        type: "init",
+        data: {
+          name: user.name,
+          email: user.email,
+          page: location.pathname,
+          turnstileToken: (user as { turnstileToken?: string }).turnstileToken,
+        },
+      }),
+    );
+  }
 
   private connect(sessionId?: string) {
     if (!this.config) return;
@@ -338,25 +364,11 @@ class ChatWidget extends HTMLElement {
     const base = this.config.wsUrl;
     const url = sessionId ? `${base}?session=${encodeURIComponent(sessionId)}` : base;
     this.setStatus(false);
-    this.ws = new WebSocket(url);
+    const ws = (this.ws = new WebSocket(url));
 
-    this.ws.onopen = () => {
-      const user = this.pendingUser ?? this.session;
-      if (!user) return;
-      this.ws?.send(
-        JSON.stringify({
-          type: "init",
-          data: {
-            name: user.name,
-            email: user.email,
-            page: location.pathname,
-            turnstileToken: (user as { turnstileToken?: string }).turnstileToken,
-          },
-        }),
-      );
-    };
+    ws.onopen = () => this.sendInit();
 
-    this.ws.onmessage = (ev) => {
+    ws.onmessage = (ev) => {
       let event: { type: string; data: Record<string, unknown> };
       try {
         event = JSON.parse(ev.data as string);
@@ -381,6 +393,9 @@ class ChatWidget extends HTMLElement {
         };
         this.saveSession();
         this.pendingUser = null;
+        // A retry can deliver ready while the error form is showing — swap to
+        // the chat view before painting history or the stale banner lingers.
+        if (!this.bodyEl.querySelector(".msgs")) this.renderChat();
         const list = this.bodyEl.querySelector(".msgs");
         if (list) list.innerHTML = "";
         for (const m of data.history ?? []) this.addMessage(m);
@@ -403,12 +418,14 @@ class ChatWidget extends HTMLElement {
       }
     };
 
-    this.ws.onclose = () => {
+    ws.onclose = () => {
+      // A superseded socket's late close must not clear the live replacement.
+      if (this.ws !== ws) return;
       this.ws = null;
       this.setStatus(false);
       if (this.open) this.scheduleReconnect();
     };
-    this.ws.onerror = () => this.ws?.close();
+    ws.onerror = () => ws.close();
   }
 
   private scheduleReconnect() {
