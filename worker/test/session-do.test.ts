@@ -1,0 +1,278 @@
+/**
+ * Tests for ChatSessionDO's resumable init. The DO classes run under plain
+ * node via the cloudflare:workers stub (see hooks.mjs); the RouterDO is the
+ * real implementation backed by in-memory storage fakes, and the Telegram
+ * HTTP API is intercepted by stubbing globalThis.fetch.
+ */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ChatSessionDO } from "../src/session-do.ts";
+import { RouterDO } from "../src/router-do.ts";
+
+// ---- fakes ---------------------------------------------------------------
+
+function fakeStorage() {
+  const map = new Map<string, unknown>();
+  return {
+    map,
+    async get<T>(key: string): Promise<T | undefined> {
+      return map.get(key) as T | undefined;
+    },
+    async put(entries: string | Record<string, unknown>, value?: unknown): Promise<void> {
+      if (typeof entries === "string") map.set(entries, value);
+      else for (const [k, v] of Object.entries(entries)) map.set(k, v);
+    },
+    async delete(key: string): Promise<void> {
+      map.delete(key);
+    },
+    async list<T>(opts?: { prefix?: string }): Promise<Map<string, T>> {
+      const out = new Map<string, T>();
+      for (const [k, v] of map) {
+        if (!opts?.prefix || k.startsWith(opts.prefix)) out.set(k, v as T);
+      }
+      return out;
+    },
+  };
+}
+
+function fakeCtx(id = "sess-1") {
+  const sockets: unknown[] = [];
+  const ctx = {
+    id: { toString: () => id, name: id },
+    storage: fakeStorage(),
+    sockets,
+    pending: undefined as Promise<unknown> | undefined,
+    blockConcurrencyWhile(fn: () => Promise<void> | void) {
+      ctx.pending = Promise.resolve(fn());
+      return ctx.pending;
+    },
+    acceptWebSocket(ws: unknown) {
+      sockets.push(ws);
+    },
+    getWebSockets() {
+      return sockets;
+    },
+  };
+  return ctx;
+}
+
+type FakeCtx = ReturnType<typeof fakeCtx>;
+
+/** Construct a session DO and let its constructor's storage load finish. */
+async function makeSession(ctx: FakeCtx, env: Record<string, unknown>) {
+  const do_ = new ChatSessionDO(ctx as never, env as never);
+  await ctx.pending;
+  return do_;
+}
+
+/** Real RouterDO over in-memory storage; tracks which routes were hit. */
+function fakeRouter() {
+  const hits: string[] = [];
+  const router = new RouterDO(fakeCtx("router") as never, {} as never);
+  return {
+    router,
+    hits,
+    stub: {
+      fetch(url: string, init?: RequestInit) {
+        hits.push(`${init?.method ?? "GET"} ${new URL(url).pathname}`);
+        return router.fetch(new Request(url, init));
+      },
+    },
+  };
+}
+
+function fakeEnv(
+  routerStub: { fetch: (u: string, i?: RequestInit) => Promise<Response> },
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    INBOX_ADAPTER: "dev",
+    ROUTER: {
+      idFromName: () => ({ name: "router" }),
+      get: () => routerStub,
+    },
+    ...extra,
+  };
+}
+
+function fakeWs() {
+  const sent: { type: string; data?: Record<string, unknown> }[] = [];
+  return {
+    sent,
+    readyState: 1,
+    send(payload: string) {
+      sent.push(JSON.parse(payload));
+    },
+    close() {},
+  };
+}
+
+const INIT = (name = "Ada", email = "ada@example.com") =>
+  JSON.stringify({ type: "init", data: { name, email, page: "/" } });
+
+/** Intercepts Telegram Bot API calls; handlers return the API envelope. */
+function stubTelegram(
+  handlers: Record<string, (payload: Record<string, unknown>) => Record<string, unknown>>,
+) {
+  const calls: string[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url =
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const match = url.match(/bot[^/]+\/(\w+)$/);
+    assert.ok(match, `unexpected fetch in test: ${url}`);
+    calls.push(match[1]);
+    const payload = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+    const body = handlers[match[1]]?.(payload) ?? { ok: true, result: {} };
+    return Response.json(body);
+  }) as typeof fetch;
+  return { calls, restore: () => (globalThis.fetch = original) };
+}
+
+const TELEGRAM_ENV = {
+  INBOX_ADAPTER: "telegram",
+  TELEGRAM_BOT_TOKEN: "t",
+  TELEGRAM_CHAT_ID: "-1001",
+};
+
+// ---- tests ---------------------------------------------------------------
+
+test("init failure surfaces the upstream error and persists setup progress", async () => {
+  const tg = stubTelegram({
+    createForumTopic: () => ({ ok: true, result: { message_thread_id: 42 } }),
+    sendMessage: () => ({ ok: false, description: "boom" }),
+  });
+  try {
+    const ctx = fakeCtx();
+    const do_ = await makeSession(ctx, fakeEnv(fakeRouter().stub, TELEGRAM_ENV));
+    const ws = fakeWs();
+    await do_.webSocketMessage(ws as never, INIT());
+
+    const err = ws.sent.find((e) => e.type === "error");
+    assert.ok(err, "expected an error frame");
+    assert.match(String(err.data?.message), /Telegram sendMessage failed: boom/);
+
+    // Progress survived to storage: topic created + registered, greet pending.
+    const state = await ctx.storage.get<Record<string, unknown>>("state");
+    assert.ok(state, "state must persist so a post-hibernation retry resumes");
+    assert.equal(state.threadId, "42");
+    assert.equal(state.registered, true);
+    assert.equal(state.greeted, false);
+  } finally {
+    tg.restore();
+  }
+});
+
+test("a DO restart resumes the failed step instead of recreating the topic", async () => {
+  let greetFails = true;
+  const tg = stubTelegram({
+    createForumTopic: () => ({ ok: true, result: { message_thread_id: 42 } }),
+    sendMessage: () => (greetFails ? { ok: false, description: "boom" } : { ok: true, result: {} }),
+  });
+  try {
+    const ctx = fakeCtx();
+    const routerFake = fakeRouter();
+    const env = fakeEnv(routerFake.stub, TELEGRAM_ENV);
+    const ws = fakeWs();
+    await (await makeSession(ctx, env)).webSocketMessage(ws as never, INIT());
+
+    greetFails = false;
+    // Simulate hibernation: a fresh DO instance over the same storage.
+    const restarted = await makeSession(ctx, env);
+    await restarted.webSocketMessage(ws as never, INIT());
+
+    const ready = ws.sent.find((e) => e.type === "ready");
+    assert.ok(ready, "expected ready after retry");
+    assert.deepEqual(
+      tg.calls.filter((c) => c === "createForumTopic"),
+      ["createForumTopic"],
+      "topic must not be recreated on retry",
+    );
+    assert.deepEqual(
+      tg.calls.filter((c) => c === "sendMessage"),
+      ["sendMessage", "sendMessage"],
+      "greeting retried exactly once",
+    );
+    assert.equal(
+      routerFake.hits.filter((h) => h.includes("/register")).length,
+      1,
+      "register must not repeat after a restart",
+    );
+  } finally {
+    tg.restore();
+  }
+});
+
+test("same-DO retry resumes without duplicating completed steps", async () => {
+  let greetFails = true;
+  const tg = stubTelegram({
+    createForumTopic: () => ({ ok: true, result: { message_thread_id: 7 } }),
+    sendMessage: () => (greetFails ? { ok: false, description: "boom" } : { ok: true, result: {} }),
+  });
+  try {
+    const ctx = fakeCtx();
+    const do_ = await makeSession(ctx, fakeEnv(fakeRouter().stub, TELEGRAM_ENV));
+    const ws = fakeWs();
+    await do_.webSocketMessage(ws as never, INIT());
+    assert.equal(ws.sent.filter((e) => e.type === "ready").length, 0);
+
+    greetFails = false;
+    await do_.webSocketMessage(ws as never, INIT());
+    assert.ok(ws.sent.find((e) => e.type === "ready"));
+    assert.deepEqual(tg.calls.filter((c) => c === "createForumTopic"), ["createForumTopic"]);
+  } finally {
+    tg.restore();
+  }
+});
+
+test("visitor message failure keeps it out of history", async () => {
+  const ctx = fakeCtx();
+  const env = fakeEnv(fakeRouter().stub);
+  const do_ = await makeSession(ctx, env);
+  const ws = fakeWs();
+  await do_.webSocketMessage(ws as never, INIT());
+  assert.ok(ws.sent.find((e) => e.type === "ready"));
+
+  const tg = stubTelegram({ sendMessage: () => ({ ok: false, description: "inbox down" }) });
+  try {
+    // Flip the session to telegram mode with a dead API for the send.
+    Object.assign(env, TELEGRAM_ENV);
+    await do_.webSocketMessage(
+      ws as never,
+      JSON.stringify({ type: "message", data: { text: "help" } }),
+    );
+    const err = ws.sent.filter((e) => e.type === "error").at(-1);
+    assert.match(String(err?.data?.message), /Could not reach support inbox/);
+    const history = await ctx.storage.get<unknown[]>("history");
+    assert.equal(history?.length ?? 0, 0);
+  } finally {
+    tg.restore();
+  }
+});
+
+test("malformed frames get an error instead of a hang", async () => {
+  const ctx = fakeCtx();
+  const do_ = await makeSession(ctx, fakeEnv(fakeRouter().stub));
+  const ws = fakeWs();
+  await do_.webSocketMessage(ws as never, "not json{");
+  assert.equal(ws.sent.at(-1)?.type, "error");
+  assert.match(String(ws.sent.at(-1)?.data?.message), /Malformed/);
+});
+
+test("dev adapter init reports ready and registers the session", async () => {
+  const ctx = fakeCtx();
+  const router = fakeRouter();
+  const do_ = await makeSession(ctx, fakeEnv(router.stub));
+  const ws = fakeWs();
+  await do_.webSocketMessage(ws as never, INIT());
+
+  const ready = ws.sent.find((e) => e.type === "ready");
+  assert.ok(ready);
+  assert.equal(ready.data?.sessionId, "sess-1");
+  const state = await ctx.storage.get<{ threadId: string }>("state");
+  assert.ok(state?.threadId.startsWith("dev-"));
+  const sessions = await router.router.listSessions();
+  assert.equal(sessions.length, 1);
+  assert.equal(sessions[0].email, "ada@example.com");
+});

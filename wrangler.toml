@@ -42,7 +42,10 @@ INBOX_ADAPTER = "dev"
 ALLOWED_ORIGINS = "*"
 TURNSTILE_SITE_KEY = ""
 TELEGRAM_CHAT_ID = ""
-DEV_CONSOLE_TOKEN = ""
+# Committed on purpose: previews can't store secrets in this file, and the
+# repo is private — this acts as a team-shared password locking the preview
+# dev console. For a real secret: `wrangler preview base-config secret put`.
+DEV_CONSOLE_TOKEN = "88deb9b8f2c4d7f95d3d1e9a14516767"
 
 [[durable_objects.bindings]]
 name = "CHAT_SESSIONS"

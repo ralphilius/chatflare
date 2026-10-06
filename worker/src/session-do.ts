@@ -152,9 +152,10 @@ export class ChatSessionDO extends DurableObject<Env> {
 
     const sessionId = this.ctx.id.toString();
     this.state = {
-      // Once a thread exists the visitor identity is already committed to the
-      // inbox; before that (failed/resumed init) take the latest form values.
-      user: this.state?.threadId ? this.state.user : checked.value,
+      // Latest form values win everywhere: a resume re-sends the stored ones,
+      // and an edited resubmit carries the correction into register/greet so
+      // the router mapping, greeting, and history all show one identity.
+      user: checked.value,
       threadId: this.state?.threadId ?? null,
       createdAt: this.state?.createdAt ?? Date.now(),
       // Pre-flag persisted state: a stored threadId was registered+greeted
@@ -200,6 +201,14 @@ export class ChatSessionDO extends DurableObject<Env> {
         this.state.greeted = true;
       }
     } catch (err) {
+      // Persist whatever progress this attempt made — the DO may hibernate
+      // before the visitor resubmits, and an unpersisted threadId would
+      // restart setup from scratch (duplicate inbox topic, lost greeting).
+      try {
+        await this.persist();
+      } catch {
+        // keep the original setup error for the report below
+      }
       this.send(ws, {
         type: "error",
         data: { message: `Could not start chat: ${(err as Error).message}` },
