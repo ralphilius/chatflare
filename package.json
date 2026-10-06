@@ -8,7 +8,7 @@
     "dev": "wrangler dev",
     "build": "esbuild widget/src/chat-widget.ts --bundle --minify --format=iife --target=es2020 --outfile=demo/chat-widget.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings --test worker/test/*.test.ts",
+    "test": "node --experimental-strip-types --no-warnings --import ./worker/test/register-hooks.mjs --test worker/test/*.test.ts",
     "e2e": "node scripts/e2e.mjs",
     "deploy": "wrangler deploy",
     "setup:telegram": "node scripts/setup-telegram.mjs"
