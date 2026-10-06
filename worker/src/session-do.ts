@@ -151,27 +151,39 @@ export class ChatSessionDO extends DurableObject<Env> {
     // Thread: keep the stored one, else reuse the visitor's last thread inside
     // the 90-day window, else create a new one via the adapter.
     if (!this.state.threadId) {
-      const adapter = adapterFor(this.env);
-      const router = this.routerStub();
-      const reuseRes = await router.fetch(
-        `https://router/by-email?email=${encodeURIComponent(checked.value.email)}`,
-      );
-      const reuse = (await reuseRes.json()) as { threadId: string; updatedAt: number } | null;
+      try {
+        const adapter = adapterFor(this.env);
+        const router = this.routerStub();
+        const reuseRes = await router.fetch(
+          `https://router/by-email?email=${encodeURIComponent(checked.value.email)}`,
+        );
+        const reuse = (await reuseRes.json()) as { threadId: string; updatedAt: number } | null;
 
-      let reusedThread = false;
-      if (reuse?.threadId && Date.now() - reuse.updatedAt < REUSE_WINDOW_MS) {
-        this.state.threadId = reuse.threadId;
-        reusedThread = true;
-      } else {
-        this.state.threadId = await adapter.ensureThread(this.env, sessionId, checked.value);
-      }
+        let reusedThread = false;
+        if (reuse?.threadId && Date.now() - reuse.updatedAt < REUSE_WINDOW_MS) {
+          this.state.threadId = reuse.threadId;
+          reusedThread = true;
+        } else {
+          this.state.threadId = await adapter.ensureThread(this.env, sessionId, checked.value);
+        }
 
-      await router.fetch("https://router/register", {
-        method: "POST",
-        body: JSON.stringify({ sessionId, user: checked.value, threadId: this.state.threadId }),
-      });
-      if (!reusedThread && adapter.greet) {
-        await adapter.greet(this.env, this.state.threadId, checked.value);
+        await router.fetch("https://router/register", {
+          method: "POST",
+          body: JSON.stringify({ sessionId, user: checked.value, threadId: this.state.threadId }),
+        });
+        if (!reusedThread && adapter.greet) {
+          await adapter.greet(this.env, this.state.threadId, checked.value);
+        }
+      } catch (err) {
+        // Upstream (router DO, inbox adapter) failure: report instead of
+        // leaving the socket hanging. threadId stays null so a retry retries
+        // thread setup; the stored state makes that retry a resume.
+        this.state.threadId = null;
+        this.send(ws, {
+          type: "error",
+          data: { message: `Could not start chat: ${(err as Error).message}` },
+        });
+        return;
       }
     }
 
