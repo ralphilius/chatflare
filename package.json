@@ -1,0 +1,23 @@
+{
+  "name": "chatflare",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lightweight support chat widget: Cloudflare Worker + Durable Objects + pluggable team inbox (Telegram first)",
+  "scripts": {
+    "dev": "wrangler dev --config worker/wrangler.toml",
+    "build": "esbuild widget/src/chat-widget.ts --bundle --minify --format=iife --target=es2020 --outfile=demo/chat-widget.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test worker/test/*.test.ts",
+    "e2e": "node scripts/e2e.mjs",
+    "deploy": "wrangler deploy --config worker/wrangler.toml",
+    "setup:telegram": "node scripts/setup-telegram.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261005.1",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.40.0"
+  }
+}

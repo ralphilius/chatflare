@@ -1,0 +1,38 @@
+name = "chatflare"
+main = "src/index.ts"
+compatibility_date = "2025-10-01"
+
+[vars]
+# "dev" uses the built-in dev adapter (messages stay in the Worker, reply via /agent.html).
+# "telegram" relays to a Telegram supergroup with Topics enabled.
+INBOX_ADAPTER = "dev"
+# Comma-separated list of origins allowed to call /api/* and open the WebSocket.
+# Lock this down to your real site origin(s) in production, e.g. "https://example.com".
+ALLOWED_ORIGINS = "*"
+# Set both to enable Cloudflare Turnstile on the start-chat form. Leave empty to disable.
+TURNSTILE_SITE_KEY = ""
+# Telegram supergroup id (a negative number, e.g. "-1001234567890"). Required when
+# INBOX_ADAPTER = "telegram". The group must have Topics enabled and the bot as admin.
+TELEGRAM_CHAT_ID = ""
+
+# Secrets (set via `wrangler secret put <NAME>`):
+#   TELEGRAM_BOT_TOKEN        - token from @BotFather
+#   TELEGRAM_WEBHOOK_SECRET   - random string; Telegram sends it back in the
+#                               X-Telegram-Bot-Api-Secret-Token header on each update
+#   TURNSTILE_SECRET_KEY      - Cloudflare Turnstile secret (only if site key set)
+
+[[durable_objects.bindings]]
+name = "CHAT_SESSIONS"
+class_name = "ChatSessionDO"
+
+[[durable_objects.bindings]]
+name = "ROUTER"
+class_name = "RouterDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatSessionDO", "RouterDO"]
+
+[assets]
+directory = "../demo"
+binding = "ASSETS"

@@ -1,3 +1,98 @@
 # chatflare
 
-Lightweight support chat widget: Cloudflare Worker + Durable Objects + pluggable team inbox.
+A lightweight support chat widget — the "drop Intercom, keep the conversation"
+idea from
+[tasrieit.com's Discord+Workers post](https://tasrieit.com/blog/building-custom-chat-widget-discord-cloudflare-workers),
+except the team inbox is a **Telegram supergroup** instead of Discord.
+
+```
+visitor's site                       Cloudflare                        Telegram
+┌──────────────┐   WebSocket   ┌──────────────────┐   Bot API    ┌──────────────┐
+│ <chat-widget>│ ◄──────────► │ Worker +         │ ───────────► │ supergroup   │
+│  (~5KB, WC)  │              │ Durable Objects  │ ◄── webhook─ │ forum topics │
+└──────────────┘              └──────────────────┘              └──────────────┘
+```
+
+- **Widget** (`widget/`): zero-dependency Web Component, esbuild → one file.
+- **Worker** (`worker/`): TypeScript, two Durable Objects —
+  `ChatSessionDO` (one per conversation: WebSocket + history + thread id,
+  hibernation-friendly) and `RouterDO` (email→thread reuse, thread→session
+  routing for inbound replies).
+- **Demo** (`demo/`): static page hosting the widget + a dev agent console.
+- **Inbox adapters** (`worker/src/adapters/`): seam behind `ensureThread` /
+  `postMessage` / `greet`. Ships `dev` (no credentials needed) and `telegram`.
+
+## Features
+
+- Name + email capture, real-time two-way chat over one WebSocket
+- One forum topic per conversation; same email within **90 days** reuses it
+- Page-refresh resume: session restored from `localStorage` within **1 hour**
+- Auto-reconnect with exponential backoff (2s → 4s → 8s → 16s → 30s cap)
+- Optional Cloudflare Turnstile on the start form (env-flagged)
+- Input sanitising, length caps, origin allow-list
+- Dev adapter + agent console (`/agent.html`) for zero-credential local runs
+
+## Develop
+
+```sh
+npm install
+npm run build        # esbuild: widget/src -> demo/chat-widget.js
+npm run dev          # wrangler dev on http://localhost:8787
+npm test             # unit tests (node:test)
+npm run e2e          # WebSocket smoke test against the dev server
+```
+
+Open http://localhost:8787, start a chat, then open
+http://localhost:8787/agent.html in a second tab and reply as the agent.
+
+## Configuration
+
+`worker/wrangler.toml` `[vars]`:
+
+| var | purpose |
+| --- | --- |
+| `INBOX_ADAPTER` | `"dev"` or `"telegram"` |
+| `ALLOWED_ORIGINS` | comma list; `*` while developing, lock down in prod |
+| `TURNSTILE_SITE_KEY` | set to enable the Turnstile check |
+| `TELEGRAM_CHAT_ID` | supergroup id, e.g. `-100xxxxxxxxxx` |
+
+Secrets (`wrangler secret put` or `.dev.vars` locally):
+
+`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`.
+
+## Go live on Telegram
+
+1. `@BotFather` → `/newbot` → copy the token.
+2. Create a **supergroup**, enable **Topics** (group settings), add the bot as
+   admin. Get the group id (forward a message to `@getmyid_bot`/`@RawDataBot`,
+   or read it from `getUpdates` after posting — it's the `-100…` `chat.id`).
+3. `wrangler secret put TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`
+   (any random string), and optionally `TURNSTILE_SECRET_KEY`.
+4. Set `INBOX_ADAPTER="telegram"`, `TELEGRAM_CHAT_ID`, and `ALLOWED_ORIGINS` in
+   `wrangler.toml`, then `npm run deploy`.
+5. Point Telegram at the worker:
+   `TELEGRAM_BOT_TOKEN=… TELEGRAM_WEBHOOK_SECRET=… WORKER_URL=https://chatflare.….workers.dev npm run setup:telegram`
+
+Embed on any site:
+
+```html
+<chat-widget endpoint="https://chatflare.<acct>.workers.dev"></chat-widget>
+<script src="https://chatflare.<acct>.workers.dev/chat-widget.js" defer></script>
+```
+
+## Wire protocol
+
+```jsonc
+// client -> worker (after WS open)
+{ "type": "init",    "data": { "name": "Ada", "email": "a@b.co", "page": "/", "turnstileToken": "…" } }
+{ "type": "message", "data": { "text": "hello" } }
+
+// worker -> client
+{ "type": "ready",   "data": { "sessionId": "…", "resumed": false, "message": "Connected…", "history": [] } }
+{ "type": "message", "data": { "from": "agent", "text": "hi", "ts": 0, "agentName": "Ralph" } }
+{ "type": "sent",    "data": { "ts": 0 } }
+{ "type": "error",   "data": { "message": "…" } }
+```
+
+Reconnects pass `?session=<sessionId>` on `/api/ws`; inbound agent replies hit
+`POST /webhook/telegram` (verified via `X-Telegram-Bot-Api-Secret-Token`).
