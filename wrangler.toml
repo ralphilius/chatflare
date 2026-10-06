@@ -47,6 +47,17 @@ TELEGRAM_CHAT_ID = ""
 # dev console. For a real secret: `wrangler preview base-config secret put`.
 DEV_CONSOLE_TOKEN = "88deb9b8f2c4d7f95d3d1e9a14516767"
 
+# Each preview gets its own DO namespace + storage automatically, but the
+# binding names must be re-declared here or env.CHAT_SESSIONS/env.ROUTER are
+# undefined at runtime (every DO call throws).
+[[previews.durable_objects.bindings]]
+name = "CHAT_SESSIONS"
+class_name = "ChatSessionDO"
+
+[[previews.durable_objects.bindings]]
+name = "ROUTER"
+class_name = "RouterDO"
+
 [[durable_objects.bindings]]
 name = "CHAT_SESSIONS"
 class_name = "ChatSessionDO"
