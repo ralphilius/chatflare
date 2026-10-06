@@ -390,6 +390,9 @@ class ChatWidget extends HTMLElement {
         };
         this.saveSession();
         this.pendingUser = null;
+        // A retry can deliver ready while the error form is showing — swap to
+        // the chat view before painting history or the stale banner lingers.
+        if (!this.bodyEl.querySelector(".msgs")) this.renderChat();
         const list = this.bodyEl.querySelector(".msgs");
         if (list) list.innerHTML = "";
         for (const m of data.history ?? []) this.addMessage(m);
