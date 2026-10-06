@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>chatflare — demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1117; color: #e8eaf0; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hero { max-width: 620px; padding: 40px 24px; }
+    h1 { font-size: 42px; letter-spacing: -0.02em; margin-bottom: 16px; }
+    h1 span { color: #7c8cff; }
+    p { color: #a0a6b8; line-height: 1.7; margin-bottom: 14px; }
+    code {
+      background: #1b1e27; padding: 2px 7px; border-radius: 6px;
+      font-size: 0.9em; color: #c8d0ff;
+    }
+    .meta { font-size: 13px; color: #6b7080; margin-top: 28px; }
+    .meta a { color: #7c8cff; }
+  </style>
+</head>
+<body>
+  <main class="hero">
+    <h1>chat<span>flare</span></h1>
+    <p>
+      A ~5KB support chat widget. Visitor messages land in your team's
+      Telegram supergroup as forum topics; agent replies come back over
+      WebSocket in real time. No Intercom, no Crisp, no 400KB bundle.
+    </p>
+    <p>
+      This page is the demo host. The chat button in the bottom-right corner
+      talks to the Worker serving this page. In <code>dev</code> adapter mode,
+      open the <a href="/agent.html" style="color:#7c8cff">agent console</a>
+      in a second tab and reply to yourself.
+    </p>
+    <p class="meta">
+      Worker + Durable Objects · Telegram forum topics · Turnstile-ready ·
+      sessions resume for 1h, threads reuse for 90d
+    </p>
+  </main>
+
+  <chat-widget></chat-widget>
+  <script src="/chat-widget.js" defer></script>
+</body>
+</html>
