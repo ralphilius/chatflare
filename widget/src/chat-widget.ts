@@ -321,10 +321,33 @@ class ChatWidget extends HTMLElement {
   private beginSession(name: string, email: string, turnstileToken?: string) {
     this.pendingUser = { name, email, turnstileToken };
     this.renderChat();
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      // Socket from a failed attempt is still open and bound to the same
+      // session DO — resend init so the server can resume its setup where
+      // it stopped (a fresh socket would get a new DO and lose progress).
+      this.sendInit();
+      return;
+    }
     this.connect(this.session?.sessionId);
   }
 
   private pendingUser: { name: string; email: string; turnstileToken?: string } | null = null;
+
+  private sendInit() {
+    const user = this.pendingUser ?? this.session;
+    if (!user || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    this.ws.send(
+      JSON.stringify({
+        type: "init",
+        data: {
+          name: user.name,
+          email: user.email,
+          page: location.pathname,
+          turnstileToken: (user as { turnstileToken?: string }).turnstileToken,
+        },
+      }),
+    );
+  }
 
   private connect(sessionId?: string) {
     if (!this.config) return;
@@ -340,21 +363,7 @@ class ChatWidget extends HTMLElement {
     this.setStatus(false);
     this.ws = new WebSocket(url);
 
-    this.ws.onopen = () => {
-      const user = this.pendingUser ?? this.session;
-      if (!user) return;
-      this.ws?.send(
-        JSON.stringify({
-          type: "init",
-          data: {
-            name: user.name,
-            email: user.email,
-            page: location.pathname,
-            turnstileToken: (user as { turnstileToken?: string }).turnstileToken,
-          },
-        }),
-      );
-    };
+    this.ws.onopen = () => this.sendInit();
 
     this.ws.onmessage = (ev) => {
       let event: { type: string; data: Record<string, unknown> };
