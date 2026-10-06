@@ -98,6 +98,7 @@ const CSS = `
     border-radius: 8px; padding: 11px; font-size: 14px; font-weight: 600; cursor: pointer;
   }
   form.setup button:disabled { opacity: .55; cursor: default; }
+  .formerr { font-size: 13px; color: #c0392b; background: #fdecea; border-radius: 8px; padding: 8px 10px; }
   .hint { font-size: 12px; color: #8a8f9e; text-align: center; padding: 0 14px 12px; }
   @media (prefers-color-scheme: dark) {
     .panel { background: #1b1e27; color: #e8eaf0; }
@@ -211,15 +212,22 @@ class ChatWidget extends HTMLElement {
 
   // ---- views --------------------------------------------------------------
 
-  private renderForm() {
+  private renderForm(prefill?: { name?: string; email?: string; error?: string }) {
     this.bodyEl.innerHTML = `
       <form class="setup">
+        ${prefill?.error ? `<div class="formerr"></div>` : ""}
         <label>Name<input name="name" required maxlength="80" autocomplete="name"></label>
         <label>Email<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
         <div class="cf-slot"></div>
         <button type="submit">Start chat</button>
       </form>
       <div class="hint">We reply as soon as we can — usually minutes.</div>`;
+    const nameInput = this.bodyEl.querySelector<HTMLInputElement>('input[name="name"]');
+    const emailInput = this.bodyEl.querySelector<HTMLInputElement>('input[name="email"]');
+    if (nameInput && prefill?.name) nameInput.value = prefill.name;
+    if (emailInput && prefill?.email) emailInput.value = prefill.email;
+    const errEl = this.bodyEl.querySelector(".formerr");
+    if (errEl && prefill?.error) errEl.textContent = prefill.error;
     const form = this.bodyEl.querySelector("form") as HTMLFormElement;
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -320,6 +328,13 @@ class ChatWidget extends HTMLElement {
 
   private connect(sessionId?: string) {
     if (!this.config) return;
+    // One socket at a time: cancel any pending backoff retry and never
+    // double-connect (e.g. reopening the panel while a retry is queued).
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.ws && this.ws.readyState <= WebSocket.OPEN) return;
     const base = this.config.wsUrl;
     const url = sessionId ? `${base}?session=${encodeURIComponent(sessionId)}` : base;
     this.setStatus(false);
@@ -373,7 +388,18 @@ class ChatWidget extends HTMLElement {
       } else if (event.type === "message") {
         this.addMessage(event.data as unknown as ChatMsg);
       } else if (event.type === "error") {
-        this.addSystem(String(event.data?.message ?? "Something went wrong."));
+        const text = String(event.data?.message ?? "Something went wrong.");
+        if (!this.session && this.pendingUser) {
+          // Init was rejected (e.g. failed human check) — put the visitor back
+          // on the form instead of stranding them on a dead chat view.
+          this.renderForm({
+            name: this.pendingUser.name,
+            email: this.pendingUser.email,
+            error: text,
+          });
+        } else {
+          this.addSystem(text);
+        }
       }
     };
 

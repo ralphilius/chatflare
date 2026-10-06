@@ -26,6 +26,35 @@ function corsOk(request: Request, env: Env): boolean {
     .includes(origin);
 }
 
+/**
+ * ACAO headers for cross-origin JSON endpoints. Required (not just the Origin
+ * gate) because an embedded widget on another origin can't read the response
+ * at all without them.
+ */
+function corsHeaders(request: Request, env: Env): Headers {
+  const headers = new Headers({ Vary: "Origin" });
+  const allowed = env.ALLOWED_ORIGINS.trim();
+  const origin = request.headers.get("Origin") ?? "";
+  if (!allowed || allowed === "*") {
+    headers.set("Access-Control-Allow-Origin", "*");
+  } else if (
+    allowed
+      .split(",")
+      .map((o) => o.trim())
+      .includes(origin)
+  ) {
+    headers.set("Access-Control-Allow-Origin", origin);
+  }
+  return headers;
+}
+
+function withCors(request: Request, env: Env, response: Response): Response {
+  const headers = corsHeaders(request, env);
+  const next = new Response(response.body, response);
+  headers.forEach((v, k) => next.headers.set(k, v));
+  return next;
+}
+
 function sessionStub(env: Env, sessionId: string): DurableObjectStub {
   return env.CHAT_SESSIONS.get(env.CHAT_SESSIONS.idFromString(sessionId));
 }
@@ -38,6 +67,14 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    // CORS preflight for the cross-origin JSON API.
+    if (request.method === "OPTIONS" && path.startsWith("/api/")) {
+      const headers = corsHeaders(request, env);
+      headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      return new Response(null, { status: 204, headers });
+    }
 
     // --- WebSocket upgrade -------------------------------------------------
     if (path === "/api/ws") {
@@ -61,10 +98,14 @@ export default {
     if (path === "/api/config") {
       if (!corsOk(request, env)) return new Response("forbidden origin", { status: 403 });
       const proto = url.protocol === "https:" ? "wss" : "ws";
-      return Response.json({
-        wsUrl: `${proto}://${url.host}/api/ws`,
-        turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
-      });
+      return withCors(
+        request,
+        env,
+        Response.json({
+          wsUrl: `${proto}://${url.host}/api/ws`,
+          turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
+        }),
+      );
     }
 
     // --- Telegram webhook ---------------------------------------------------
@@ -78,6 +119,17 @@ export default {
       try {
         const inbound = parseTelegramUpdate(request, env, update);
         if (!inbound) return Response.json({ ok: true, ignored: true });
+        // Dedupe: Telegram retries un-acked updates; drop already-seen ids so
+        // agent replies aren't duplicated.
+        if (update.update_id != null) {
+          const seen = await routerStub(env)
+            .fetch("https://router/mark-update-seen", {
+              method: "POST",
+              body: JSON.stringify({ updateId: update.update_id }),
+            })
+            .then(async (r) => ((await r.json()) as { seen: boolean }).seen);
+          if (seen) return Response.json({ ok: true, deduped: true });
+        }
         const sessionId = await routerStub(env)
           .fetch(`https://router/by-thread/${encodeURIComponent(inbound.threadId)}`)
           .then(async (r) => ((await r.json()) as { sessionId: string | null }).sessionId);
@@ -99,7 +151,7 @@ export default {
         return Response.json({ error: "dev adapter not active" }, { status: 404 });
       }
       if (path === "/api/dev/sessions" && request.method === "GET") {
-        return routerStub(env).fetch("https://router/sessions");
+        return withCors(request, env, await routerStub(env).fetch("https://router/sessions"));
       }
       const match = path.match(/^\/api\/dev\/thread\/([0-9a-f]+)(\/reply)?$/);
       if (match) {
@@ -111,13 +163,17 @@ export default {
         }
         if (match[2] && request.method === "POST") {
           const body = (await request.json()) as { text?: string; agentName?: string };
-          return stub.fetch("https://session/inbound", {
-            method: "POST",
-            body: JSON.stringify({ text: body.text ?? "", agentName: body.agentName ?? "You (agent)" }),
-          });
+          return withCors(
+            request,
+            env,
+            await stub.fetch("https://session/inbound", {
+              method: "POST",
+              body: JSON.stringify({ text: body.text ?? "", agentName: body.agentName ?? "You (agent)" }),
+            }),
+          );
         }
         if (!match[2] && request.method === "GET") {
-          return stub.fetch("https://session/history");
+          return withCors(request, env, await stub.fetch("https://session/history"));
         }
       }
       return new Response("not found", { status: 404 });

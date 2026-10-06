@@ -46,8 +46,22 @@ export class ChatSessionDO extends DurableObject<Env> {
     }
   }
 
-  private socket(): WebSocket | undefined {
-    return this.ctx.getWebSockets()[0];
+  private sockets(): WebSocket[] {
+    return this.ctx.getWebSockets();
+  }
+
+  private broadcast(event: ServerEvent): number {
+    const payload = JSON.stringify(event);
+    let delivered = 0;
+    for (const ws of this.sockets()) {
+      try {
+        ws.send(payload);
+        delivered += 1;
+      } catch {
+        // dead socket; hibernation GCs it
+      }
+    }
+    return delivered;
   }
 
   private async persist(): Promise<void> {
@@ -184,9 +198,8 @@ export class ChatSessionDO extends DurableObject<Env> {
       return;
     }
 
-    const msg: ChatMessage = { from: "visitor", text: checked.value, ts: Date.now() };
-    await this.appendHistory(msg);
-
+    // Deliver to the inbox first — only successful sends enter history, so a
+    // visitor retry after a failure can't duplicate the message.
     try {
       await adapterFor(this.env).postMessage(this.env, this.state.threadId, {
         name: this.state.user.name,
@@ -200,6 +213,8 @@ export class ChatSessionDO extends DurableObject<Env> {
       return;
     }
 
+    const msg: ChatMessage = { from: "visitor", text: checked.value, ts: Date.now() };
+    await this.appendHistory(msg);
     this.send(ws, { type: "sent", data: { ts: msg.ts } });
     void this.routerStub().fetch("https://router/touch", {
       method: "POST",
@@ -232,8 +247,10 @@ export class ChatSessionDO extends DurableObject<Env> {
         agentName: body.agentName,
       };
       await this.appendHistory(msg);
-      this.send(this.socket(), { type: "message", data: msg });
-      return Response.json({ ok: true, delivered: this.socket() !== undefined });
+      // Broadcast: a session can legitimately have several sockets (same chat
+      // open in two tabs), so every open socket gets the reply.
+      const delivered = this.broadcast({ type: "message", data: msg });
+      return Response.json({ ok: true, delivered });
     }
 
     if (url.pathname === "/history" && request.method === "GET") {

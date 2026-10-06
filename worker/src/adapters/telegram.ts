@@ -63,6 +63,7 @@ export const telegramAdapter: InboxAdapter = {
 
 /** Shape of the Telegram update fields we read. */
 export interface TelegramUpdate {
+  update_id?: number;
   message?: {
     message_id: number;
     message_thread_id?: number;

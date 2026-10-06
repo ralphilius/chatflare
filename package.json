@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test worker/test/*.test.ts",
     "e2e": "node scripts/e2e.mjs",
-    "deploy": "wrangler deploy --config worker/wrangler.toml",
+    "deploy": "npm run build && wrangler deploy --config worker/wrangler.toml",
     "setup:telegram": "node scripts/setup-telegram.mjs"
   },
   "devDependencies": {
