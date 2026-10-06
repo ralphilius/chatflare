@@ -34,6 +34,16 @@ TELEGRAM_CHAT_ID = ""
 #                               INBOX_ADAPTER="dev" — those endpoints expose
 #                               every session's messages.
 
+# Preview deployments (`npx wrangler preview`, run by Workers Builds on every
+# branch) do NOT inherit production settings — everything they need goes here.
+# Previews run the dev adapter so they never touch the real Telegram group.
+[previews.vars]
+INBOX_ADAPTER = "dev"
+ALLOWED_ORIGINS = "*"
+TURNSTILE_SITE_KEY = ""
+TELEGRAM_CHAT_ID = ""
+DEV_CONSOLE_TOKEN = ""
+
 [[durable_objects.bindings]]
 name = "CHAT_SESSIONS"
 class_name = "ChatSessionDO"
