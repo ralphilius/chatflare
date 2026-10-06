@@ -147,7 +147,7 @@ export default {
     // --- dev console API -----------------------------------------------------
     if (path.startsWith("/api/dev/")) {
       if (!corsOk(request, env)) return new Response("forbidden origin", { status: 403 });
-      if (env.INBOX_ADAPTER !== "dev") {
+      if ((env.INBOX_ADAPTER || "dev") !== "dev") {
         return Response.json({ error: "dev adapter not active" }, { status: 404 });
       }
       // These endpoints expose every session's history and can inject agent
