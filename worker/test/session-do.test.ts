@@ -251,6 +251,33 @@ test("visitor message failure keeps it out of history", async () => {
   }
 });
 
+test("concurrent inits on one session serialize and create one topic", async () => {
+  const tg = stubTelegram({
+    createForumTopic: () => ({ ok: true, result: { message_thread_id: 55 } }),
+    sendMessage: () => ({ ok: true, result: {} }),
+  });
+  try {
+    const ctx = fakeCtx();
+    const do_ = await makeSession(ctx, fakeEnv(fakeRouter().stub, TELEGRAM_ENV));
+    const ws1 = fakeWs();
+    const ws2 = fakeWs();
+    await Promise.all([
+      do_.webSocketMessage(ws1 as never, INIT()),
+      do_.webSocketMessage(ws2 as never, INIT()),
+    ]);
+    assert.deepEqual(
+      tg.calls.filter((c) => c === "createForumTopic"),
+      ["createForumTopic"],
+      "racing inits must not create two topics",
+    );
+    assert.deepEqual(tg.calls.filter((c) => c === "sendMessage"), ["sendMessage"]);
+    assert.ok(ws1.sent.find((e) => e.type === "ready"));
+    assert.ok(ws2.sent.find((e) => e.type === "ready"));
+  } finally {
+    tg.restore();
+  }
+});
+
 test("malformed frames get an error instead of a hang", async () => {
   const ctx = fakeCtx();
   const do_ = await makeSession(ctx, fakeEnv(fakeRouter().stub));

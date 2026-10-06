@@ -30,6 +30,9 @@ function adapterFor(env: Env): InboxAdapter {
 export class ChatSessionDO extends DurableObject<Env> {
   private state: StoredState | null = null;
   private history: ChatMessage[] = [];
+  // Serializes init handling — two sockets racing init on one session must
+  // not both run setup (duplicate inbox topics, double greetings).
+  private initChain: Promise<void> = Promise.resolve();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -113,7 +116,20 @@ export class ChatSessionDO extends DurableObject<Env> {
 
     try {
       if (event.type === "init") {
-        await this.handleInit(ws, event.data);
+        // Queue behind any in-flight init so the loser sees a complete state
+        // and resumes instead of duplicating setup work.
+        this.initChain = this.initChain.then(async () => {
+          try {
+            await this.handleInit(ws, event.data);
+          } catch (err) {
+            console.error("handling init failed", err);
+            this.send(ws, {
+              type: "error",
+              data: { message: "Something went wrong. Try again." },
+            });
+          }
+        });
+        await this.initChain;
       } else if (event.type === "message") {
         await this.handleVisitorMessage(ws, event.data?.text);
       }
@@ -257,10 +273,12 @@ export class ChatSessionDO extends DurableObject<Env> {
     const msg: ChatMessage = { from: "visitor", text: checked.value, ts: Date.now() };
     await this.appendHistory(msg);
     this.send(ws, { type: "sent", data: { ts: msg.ts } });
-    void this.routerStub().fetch("https://router/touch", {
-      method: "POST",
-      body: JSON.stringify({ sessionId: this.ctx.id.toString() }),
-    });
+    void this.routerStub()
+      .fetch("https://router/touch", {
+        method: "POST",
+        body: JSON.stringify({ sessionId: this.ctx.id.toString() }),
+      })
+      .catch((err) => console.error("router touch failed", err));
   }
 
   // ---- inbound agent replies (webhook / dev console) ---------------------
@@ -285,7 +303,8 @@ export class ChatSessionDO extends DurableObject<Env> {
         from: "agent",
         text: checked.value,
         ts: Date.now(),
-        agentName: body.agentName,
+        agentName:
+          typeof body.agentName === "string" ? body.agentName.slice(0, 80) : undefined,
       };
       await this.appendHistory(msg);
       // Broadcast: a session can legitimately have several sockets (same chat
