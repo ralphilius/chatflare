@@ -32,6 +32,8 @@ async function tgCall<T>(
 }
 
 export const telegramAdapter: InboxAdapter = {
+  ownsThread: (id) => /^\d+$/.test(id),
+
   async ensureThread(env: Env, sessionId: string, user: VisitorInfo) {
     // Caller (ChatSessionDO) has already handled the reuse check via RouterDO;
     // reaching this means "create a fresh topic".

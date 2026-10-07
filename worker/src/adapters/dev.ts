@@ -10,6 +10,8 @@ import { emailKey } from "../validate.ts";
 import type { InboxAdapter } from "./types.ts";
 
 export const devAdapter: InboxAdapter = {
+  ownsThread: (id) => id.startsWith("dev-"),
+
   async ensureThread(env: Env, sessionId: string, user: VisitorInfo) {
     // Deterministic per email: a returning visitor lands on the same "thread".
     return `dev-${await emailKey(user.email)}`;

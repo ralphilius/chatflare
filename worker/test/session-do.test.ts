@@ -228,16 +228,18 @@ test("same-DO retry resumes without duplicating completed steps", async () => {
 
 test("visitor message failure keeps it out of history", async () => {
   const ctx = fakeCtx();
-  const env = fakeEnv(fakeRouter().stub);
+  const env = fakeEnv(fakeRouter().stub, TELEGRAM_ENV);
+  let sends = 0;
+  const tg = stubTelegram({
+    createForumTopic: () => ({ ok: true, result: { message_thread_id: 55 } }),
+    sendMessage: () =>
+      ++sends === 1 ? { ok: true, result: {} } : { ok: false, description: "inbox down" },
+  });
   const do_ = await makeSession(ctx, env);
   const ws = fakeWs();
-  await do_.webSocketMessage(ws as never, INIT());
-  assert.ok(ws.sent.find((e) => e.type === "ready"));
-
-  const tg = stubTelegram({ sendMessage: () => ({ ok: false, description: "inbox down" }) });
   try {
-    // Flip the session to telegram mode with a dead API for the send.
-    Object.assign(env, TELEGRAM_ENV);
+    await do_.webSocketMessage(ws as never, INIT());
+    assert.ok(ws.sent.find((e) => e.type === "ready"));
     await do_.webSocketMessage(
       ws as never,
       JSON.stringify({ type: "message", data: { text: "help" } }),
@@ -246,6 +248,101 @@ test("visitor message failure keeps it out of history", async () => {
     assert.match(String(err?.data?.message), /Could not reach support inbox/);
     const history = await ctx.storage.get<unknown[]>("history");
     assert.equal(history?.length ?? 0, 0);
+  } finally {
+    tg.restore();
+  }
+});
+
+test("telegram init replaces a registered dev thread for the same email", async () => {
+  const routerFake = fakeRouter();
+  const devCtx = fakeCtx("dev-session");
+  const devSession = await makeSession(devCtx, fakeEnv(routerFake.stub));
+  await devSession.webSocketMessage(fakeWs() as never, INIT());
+
+  const tg = stubTelegram({
+    createForumTopic: () => ({ ok: true, result: { message_thread_id: 42 } }),
+    sendMessage: () => ({ ok: true, result: {} }),
+  });
+  try {
+    const tgSession = await makeSession(
+      fakeCtx("telegram-session"),
+      fakeEnv(routerFake.stub, TELEGRAM_ENV),
+    );
+    const ws = fakeWs();
+    await tgSession.webSocketMessage(ws as never, INIT());
+
+    assert.equal(tg.calls.filter((c) => c === "createForumTopic").length, 1);
+    assert.ok(ws.sent.find((e) => e.type === "ready"));
+    const byEmail = await routerFake.stub.fetch(
+      "https://router/by-email?email=ada%40example.com",
+    );
+    assert.equal(
+      ((await byEmail.json()) as { threadId: string }).threadId,
+      "42",
+    );
+  } finally {
+    tg.restore();
+  }
+});
+
+test("telegram re-init replaces a stored dev thread and sends messages to the new topic", async () => {
+  const routerFake = fakeRouter();
+  const ctx = fakeCtx();
+  const devSession = await makeSession(ctx, fakeEnv(routerFake.stub));
+  await devSession.webSocketMessage(fakeWs() as never, INIT());
+
+  const sentThreads: unknown[] = [];
+  const tg = stubTelegram({
+    createForumTopic: () => ({ ok: true, result: { message_thread_id: 91 } }),
+    sendMessage: (payload) => {
+      sentThreads.push(payload.message_thread_id);
+      return { ok: true, result: {} };
+    },
+  });
+  try {
+    const session = await makeSession(ctx, fakeEnv(routerFake.stub, TELEGRAM_ENV));
+    const ws = fakeWs();
+    await session.webSocketMessage(ws as never, INIT());
+    assert.ok(ws.sent.find((e) => e.type === "ready"));
+    assert.equal(tg.calls.filter((c) => c === "createForumTopic").length, 1);
+    assert.deepEqual(sentThreads, [91]);
+    const byThread = await routerFake.stub.fetch("https://router/by-thread/91");
+    assert.equal(
+      ((await byThread.json()) as { sessionId: string }).sessionId,
+      ctx.id.toString(),
+    );
+
+    await session.webSocketMessage(
+      ws as never,
+      JSON.stringify({ type: "message", data: { text: "hello" } }),
+    );
+    assert.deepEqual(sentThreads, [91, 91]);
+  } finally {
+    tg.restore();
+  }
+});
+
+test("telegram reuses an already registered telegram thread", async () => {
+  const routerFake = fakeRouter();
+  const tg = stubTelegram({
+    createForumTopic: () => ({ ok: true, result: { message_thread_id: 73 } }),
+    sendMessage: () => ({ ok: true, result: {} }),
+  });
+  try {
+    const first = await makeSession(
+      fakeCtx("telegram-1"),
+      fakeEnv(routerFake.stub, TELEGRAM_ENV),
+    );
+    await first.webSocketMessage(fakeWs() as never, INIT());
+
+    const second = await makeSession(
+      fakeCtx("telegram-2"),
+      fakeEnv(routerFake.stub, TELEGRAM_ENV),
+    );
+    const ws = fakeWs();
+    await second.webSocketMessage(ws as never, INIT());
+    assert.ok(ws.sent.find((e) => e.type === "ready"));
+    assert.equal(tg.calls.filter((c) => c === "createForumTopic").length, 1);
   } finally {
     tg.restore();
   }

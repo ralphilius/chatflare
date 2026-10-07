@@ -14,6 +14,9 @@
 import type { Env, VisitorInfo } from "../types.ts";
 
 export interface InboxAdapter {
+  /** true if threadId was created by this adapter. */
+  ownsThread(threadId: string): boolean;
+
   /**
    * Return the thread/topic id for this visitor. Implementations should reuse an
    * existing thread for the same email inside REUSE_WINDOW_MS and create a new

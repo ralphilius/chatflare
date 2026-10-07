@@ -63,7 +63,8 @@ deploy. `INBOX_ADAPTER` and `TELEGRAM_CHAT_ID` are therefore dashboard-only;
 Secrets (`wrangler secret put` or `.dev.vars` locally):
 
 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`,
-`DEV_CONSOLE_TOKEN` (locks `/api/dev/*` behind a bearer token when set).
+`DEV_CONSOLE_TOKEN` (`/api/dev/*` requires this token on any non-localhost host
+and stays open only under `wrangler dev` on localhost).
 
 Deploy with `npm run deploy` (runs the widget build itself via `[build].command`)
 or connect the repo to Workers Builds — a bare `npx wrangler deploy` works
