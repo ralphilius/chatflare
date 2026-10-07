@@ -225,23 +225,23 @@
   [data-variant="v2"] .btn.pri { transition: transform .18s ease-out; }
 
   /* --- V3: scene composition --- */
-  [data-variant="v3"] .hero { padding-bottom: 20px; }
+  [data-variant="v3"] .hero { padding-bottom: 44px; }
   [data-variant="v3"] .hero .stats { position: relative; z-index: 2; }
-  [data-variant="v3"] .mockwrap { perspective: 1500px; margin-top: -56px; }
+  [data-variant="v3"] .mockwrap { perspective: 1500px; margin-top: 12px; }
   [data-variant="v3"] .mock {
     transform: rotateX(10deg) scale(.96); transform-origin: 50% 0;
     box-shadow: 0 34px 70px -20px var(--shadow);
   }
-  [data-variant="v3"] .mock:last-child { transform: rotateX(10deg) scale(.96) translateY(-38px); }
+  [data-variant="v3"] .mock:last-child { transform: rotateX(10deg) scale(.96) translateY(38px); }
   @supports (animation-timeline: view()) {
     [data-variant="v3"] .mockwrap { view-timeline-name: --heroscene; }
-    [data-variant="v3"] .mock:first-child { animation: v3-a linear both; animation-timeline: --heroscene; }
-    [data-variant="v3"] .mock:last-child { animation: v3-b linear both; animation-timeline: --heroscene; }
+    [data-variant="v3"] .mock:first-child { animation: v3-a linear both; animation-timeline: --heroscene; animation-range: exit; }
+    [data-variant="v3"] .mock:last-child { animation: v3-b linear both; animation-timeline: --heroscene; animation-range: exit; }
   }
   @keyframes v3-a { to { transform: rotateX(10deg) scale(.96) translateY(-90px); } }
-  @keyframes v3-b { to { transform: rotateX(10deg) scale(.96) translateY(-180px); } }
+  @keyframes v3-b { to { transform: rotateX(10deg) scale(.96) translateY(-150px); } }
   @media (max-width: 820px) {
-    [data-variant="v3"] .mockwrap { margin-top: -30px; }
+    [data-variant="v3"] .mockwrap { margin-top: -14px; }
     [data-variant="v3"] .mock:last-child { transform: rotateX(10deg) scale(.96); }
   }
 </style>
@@ -556,7 +556,12 @@
       while (h1.firstChild && h1.firstChild.nodeName !== 'BR') l1.appendChild(h1.firstChild);
       h1.insertBefore(l1, h1.firstChild);
       mask(l1, 0);
-      mask(em, 380);
+      var emMask = document.createElement('span');
+      emMask.className = 'mask';
+      em.parentNode.insertBefore(emMask, em);
+      emMask.appendChild(em);
+      em.classList.add('w');
+      em.style.animationDelay = '380ms';
       var phrases = ['Right from Telegram.', 'Right from your pocket.', 'Right where your team lives.'];
       var pi = 0;
       setTimeout(function () {
