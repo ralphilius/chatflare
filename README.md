@@ -42,7 +42,7 @@ npm test             # unit tests (node:test)
 npm run e2e          # WebSocket smoke test against the dev server
 ```
 
-Open http://localhost:8787, start a chat, then open
+Open http://localhost:8787/demo, start a chat, then open
 http://localhost:8787/agent.html in a second tab and reply as the agent.
 
 ## Configuration

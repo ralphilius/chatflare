@@ -203,8 +203,9 @@
 <script>
   document.querySelectorAll('[data-copy]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var el = document.getElementById(btn.dataset.copy);
-      var text = el.innerText.replace(/\ncopy$/, '').trim();
+      var clone = document.getElementById(btn.dataset.copy).cloneNode(true);
+      clone.querySelector('.copybtn').remove();
+      var text = clone.textContent.trim();
       navigator.clipboard.writeText(text).then(function () {
         btn.textContent = 'copied';
         setTimeout(function () { btn.textContent = 'copy'; }, 1500);
