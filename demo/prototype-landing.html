@@ -1,9 +1,10 @@
 <!doctype html>
 <!--
   PROTOTYPE — throwaway, do not ship.
-  Question: "What should the chatflare landing page look like?"
-  Three radically different variants, switchable via ?variant=A|B|C
-  or the floating bar (arrows / ← → keys). Pick one, steal parts, bin the rest.
+  Round 2. Question: "What should the chatflare landing page look like?"
+  B (Billboard) won round 1 — these are four executions of that direction,
+  switchable via ?variant=B|D|E|F or the floating bar (arrows / ← → keys).
+  A (Spec Sheet) and C (Conversation) live in the previous commit on this branch.
 -->
 <html lang="en">
 <head>
@@ -23,46 +24,6 @@
   /* class toggle, not [hidden]: ID-scoped display rules below would beat it */
   .variant { display: none; }
   .variant.on { display: block; }
-
-  /* ================= VARIANT A — "Spec Sheet" (docs layout) ================= */
-  #vA.on { display: grid; grid-template-columns: 230px 1fr; }
-  #vA { min-height: 100vh; }
-  #vA nav {
-    position: sticky; top: 0; height: 100vh; padding: 32px 24px;
-    border-right: 1px solid var(--line); font-size: 13.5px;
-  }
-  #vA nav .logo { font-weight: 700; font-size: 17px; margin-bottom: 4px; }
-  #vA nav .logo i { color: var(--accent); font-style: normal; }
-  #vA nav .tag { color: var(--faint); font-size: 12px; margin-bottom: 28px; }
-  #vA nav a { display: block; color: var(--dim); text-decoration: none; padding: 5px 0; }
-  #vA nav a:hover { color: var(--ink); }
-  #vA nav .gh { margin-top: 28px; font-size: 12px; }
-  #vA main { max-width: 760px; padding: 48px 48px 140px; }
-  #vA h1 { font-size: 30px; letter-spacing: -0.02em; margin-bottom: 10px; }
-  #vA h2 {
-    font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em;
-    color: var(--accent); margin: 44px 0 14px; padding-top: 20px; border-top: 1px solid var(--line);
-  }
-  #vA p, #vA li { color: var(--dim); line-height: 1.75; font-size: 15px; }
-  #vA ul { padding-left: 20px; } #vA li { margin-bottom: 6px; }
-  #vA li b { color: var(--ink); font-weight: 600; }
-  #vA code { background: #1b1e27; padding: 2px 7px; border-radius: 6px; font-size: .88em; color: #c8d0ff; font-family: var(--mono); }
-  #vA pre {
-    background: #0b0d12; border: 1px solid var(--line); border-radius: 10px;
-    padding: 18px 20px; overflow-x: auto; font-family: var(--mono);
-    font-size: 12.5px; line-height: 1.6; color: #c8d0ff; margin: 14px 0;
-  }
-  #vA table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 14px 0; }
-  #vA th, #vA td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-  #vA th { color: var(--faint); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
-  #vA td { color: var(--dim); } #vA td code { font-size: .85em; }
-  #vA .lead { font-size: 17px; color: var(--ink); line-height: 1.6; }
-  #vA .copybtn {
-    float: right; background: var(--card); border: 1px solid var(--line); color: var(--dim);
-    font: 11.5px var(--mono); padding: 5px 12px; border-radius: 6px; cursor: pointer;
-  }
-  #vA .copybtn:hover { color: var(--ink); border-color: var(--accent); }
-  @media (max-width: 760px) { #vA.on { grid-template-columns: 1fr; } #vA nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); } #vA nav a { display: inline-block; padding: 4px 10px 4px 0; } #vA main { padding: 28px 20px 140px; } }
 
   /* ================= VARIANT B — "Billboard" (SaaS hero) ================= */
   #vB { min-height: 100vh; overflow-x: hidden; }
@@ -125,51 +86,137 @@
   #vB .band p { color: var(--dim); margin-bottom: 30px; }
   @media (max-width: 820px) { #vB .mockwrap, #vB .cards, #vB .vs { grid-template-columns: 1fr; } #vB .vs .mid { justify-content: center; padding: 8px; } }
 
-  /* ================= VARIANT C — "The Conversation" (page as transcript) ============ */
-  #vC { min-height: 100vh; }
-  #vC .topbar {
-    position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px);
-    background: rgba(15,17,23,.8); border-bottom: 1px solid var(--line);
-    display: flex; justify-content: space-between; align-items: center; padding: 14px 24px;
+  /* ============ VARIANT D — "Split Editorial" (copy left, product right) ============ */
+  #vD { min-height: 100vh; }
+  #vD .split { display: grid; grid-template-columns: minmax(420px, 46%) 1fr; min-height: 100vh; }
+  #vD .copy {
+    padding: 48px 56px 60px; display: flex; flex-direction: column;
+    border-right: 1px solid var(--line); position: relative;
   }
-  #vC .logo { font-weight: 700; } #vC .logo i { color: var(--accent); font-style: normal; }
-  #vC .topbar a { font-size: 13.5px; color: var(--dim); text-decoration: none; }
-  #vC .thread { max-width: 680px; margin: 0 auto; padding: 60px 20px 120px; display: flex; flex-direction: column; gap: 22px; }
-  #vC .msg { display: flex; gap: 12px; max-width: 92%; }
-  #vC .msg .av { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 600 13px var(--mono); }
-  #vC .msg.them .av { background: rgba(124,140,255,.2); color: var(--accent); }
-  #vC .msg.you { align-self: flex-end; flex-direction: row-reverse; }
-  #vC .msg.you .av { background: #1b1e27; color: var(--faint); }
-  #vC .msg .body { padding: 14px 18px; border-radius: 16px; font-size: 15px; line-height: 1.65; }
-  #vC .msg.them .body { background: var(--card); border: 1px solid var(--line); border-top-left-radius: 4px; color: var(--ink); }
-  #vC .msg.you .body { background: rgba(124,140,255,.18); border-top-right-radius: 4px; color: var(--ink); }
-  #vC .msg .body p + p { margin-top: 10px; }
-  #vC .msg .body .dim { color: var(--dim); }
-  #vC .msg h1 { font-size: 30px; letter-spacing: -0.02em; line-height: 1.15; }
-  #vC .msg h1 em { font-style: normal; color: var(--accent); }
-  #vC .msg pre {
-    background: #0b0d12; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
-    font: 12px/1.6 var(--mono); color: #c8d0ff; overflow-x: auto; margin-top: 10px; white-space: pre;
+  #vD .logo { font-weight: 700; font-size: 18px; } #vD .logo i { color: var(--accent); font-style: normal; }
+  #vD .copy .mid { margin: auto 0; padding: 40px 0; }
+  #vD h1 { font-size: clamp(38px, 4.6vw, 58px); letter-spacing: -0.035em; line-height: 1.05; }
+  #vD h1 em { font-style: normal; color: var(--accent); }
+  #vD .sub { color: var(--dim); font-size: 16.5px; line-height: 1.7; margin: 22px 0 30px; }
+  #vD .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  #vD .btn { text-decoration: none; font-weight: 600; font-size: 14.5px; border-radius: 10px; padding: 12px 22px; }
+  #vD .btn.pri { background: var(--accent); color: #0b0d12; }
+  #vD .btn.sec { border: 1px solid var(--line); color: var(--ink); }
+  #vD .stats { display: flex; gap: 0; margin-top: 44px; border-top: 1px solid var(--line); padding-top: 22px; }
+  #vD .stat { flex: 1; }
+  #vD .stat b { display: block; font: 700 26px/1 var(--mono); color: var(--ink); letter-spacing: -0.02em; }
+  #vD .stat span { font-size: 11.5px; color: var(--faint); }
+  #vD .gh { color: var(--faint); font-size: 13px; text-decoration: none; }
+  #vD .stage {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    padding: 60px 48px 120px;
+    background: radial-gradient(ellipse 70% 60% at 60% 30%, rgba(124,140,255,.12), transparent 70%);
   }
-  #vC .msg .feats { margin-top: 10px; display: flex; flex-direction: column; gap: 7px; }
-  #vC .msg .feats div { display: flex; gap: 9px; font-size: 14px; color: var(--dim); }
-  #vC .msg .feats div i { color: var(--accent2); font-style: normal; font-family: var(--mono); }
-  #vC .msg .feats div b { color: var(--ink); font-weight: 600; }
-  #vC .attach {
-    margin-top: 10px; border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px;
-    display: flex; align-items: center; gap: 10px; font: 12px var(--mono); color: var(--faint);
+  #vD .stage .tg {
+    width: min(440px, 90%); background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px -20px rgba(0,0,0,.65);
   }
-  #vC .attach .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); }
-  #vC .typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
-  #vC .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); animation: blink 1.2s infinite; }
-  #vC .typing i:nth-child(2) { animation-delay: .2s } #vC .typing i:nth-child(3) { animation-delay: .4s }
-  @keyframes blink { 0%,80%,100% { opacity: .25 } 40% { opacity: 1 } }
-  #vC .time { text-align: center; font: 11px var(--mono); color: var(--faint); }
-  #vC .ctaRow { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
-  #vC .ctaRow a { text-decoration: none; font-weight: 600; font-size: 13.5px; border-radius: 8px; padding: 10px 18px; }
-  #vC .ctaRow .pri { background: var(--accent); color: #0b0d12; }
-  #vC .ctaRow .sec { border: 1px solid var(--line); color: var(--ink); }
-  #vC .sys { align-self: center; font: 11.5px var(--mono); color: var(--faint); background: #12141c; border: 1px solid var(--line); padding: 5px 14px; border-radius: 999px; }
+  #vD .mockbar { display: flex; gap: 6px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font: 11px var(--mono); color: var(--faint); }
+  #vD .mockbar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+  #vD .tg .body { padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+  #vD .topic { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; align-items: center; }
+  #vD .topic .n { color: var(--faint); font: 11px var(--mono); }
+  #vD .topic b { font-weight: 600; font-size: 13px; }
+  #vD .topic .badge { font: 10.5px var(--mono); color: var(--accent2); border: 1px solid rgba(74,222,128,.3); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  #vD .chat {
+    position: absolute; right: min(9vw, 110px); bottom: 90px; width: min(320px, 68%);
+    background: #12141c; border: 1px solid #2c3350; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 24px 70px -10px rgba(0,0,0,.8);
+  }
+  #vD .chat .body { padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+  #vD .bubble { max-width: 85%; padding: 8px 12px; border-radius: 11px; font-size: 13px; line-height: 1.45; }
+  #vD .bubble.v { background: rgba(124,140,255,.2); align-self: flex-end; border-bottom-right-radius: 4px; }
+  #vD .bubble.a { background: #1b1e27; align-self: flex-start; border-bottom-left-radius: 4px; }
+  #vD .rows { border-top: 1px solid var(--line); }
+  #vD .row { display: grid; grid-template-columns: 1fr 1fr; max-width: 1120px; margin: 0 auto; padding: 72px 24px; gap: 56px; align-items: center; }
+  #vD .row + .row { border-top: 1px solid var(--line); }
+  #vD .row h3 { font-size: 26px; letter-spacing: -0.02em; margin-bottom: 12px; }
+  #vD .row p { color: var(--dim); font-size: 15px; line-height: 1.7; }
+  #vD .row .mini { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; font: 12.5px/1.7 var(--mono); color: #c8d0ff; overflow-x: auto; white-space: pre; }
+  #vD .specfoot { border-top: 1px solid var(--line); padding: 22px 24px 110px; display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; align-items: center; max-width: 1120px; margin: 0 auto; }
+  #vD .specfoot code { font: 12.5px var(--mono); color: var(--faint); }
+  @media (max-width: 900px) { #vD .split { grid-template-columns: 1fr; } #vD .copy { border-right: 0; } #vD .chat { position: static; width: min(440px,90%); margin-top: 18px; } #vD .stage { flex-direction: column; padding-bottom: 60px; } #vD .row { grid-template-columns: 1fr; gap: 24px; padding: 48px 24px; } }
+
+  /* ============ VARIANT E — "Pipeline" (page follows the data flow) ============ */
+  #vE { min-height: 100vh; }
+  #vE header { display: flex; justify-content: space-between; align-items: center; max-width: 1120px; margin: 0 auto; padding: 22px 24px; }
+  #vE .logo { font-weight: 700; font-size: 18px; } #vE .logo i { color: var(--accent); font-style: normal; }
+  #vE header nav a { color: var(--dim); text-decoration: none; font-size: 14px; margin-left: 26px; }
+  #vE .hero { text-align: center; padding: 70px 24px 30px; }
+  #vE .hero h1 { font-size: clamp(36px, 5.6vw, 64px); letter-spacing: -0.03em; line-height: 1.05; }
+  #vE .hero h1 em { font-style: normal; color: var(--accent); }
+  #vE .hero .sub { color: var(--dim); font-size: 17px; max-width: 540px; margin: 20px auto 0; line-height: 1.65; }
+  #vE .pipe { max-width: 900px; margin: 56px auto 0; padding: 0 24px; display: grid; grid-template-columns: 1fr 56px 1fr 56px 1fr; align-items: stretch; }
+  #vE .node { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 16px; text-align: center; }
+  #vE .node .ic { font-size: 22px; }
+  #vE .node b { display: block; font-size: 14px; margin: 8px 0 4px; }
+  #vE .node span { font: 11px var(--mono); color: var(--faint); }
+  #vE .link { position: relative; align-self: center; height: 2px; background: var(--line); }
+  #vE .link::after { content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left-color: var(--line); }
+  #vE .link i { position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: flow 2.6s linear infinite; }
+  @keyframes flow { 0% { left: 0; opacity: 0 } 15% { opacity: 1 } 85% { opacity: 1 } 100% { left: calc(100% - 8px); opacity: 0 } }
+  @media (prefers-reduced-motion: reduce) { #vE .link i { animation: none; opacity: 0; } }
+  #vE .hop { display: grid; grid-template-columns: 100px 1fr 1.15fr; gap: 40px; max-width: 1120px; margin: 0 auto; padding: 84px 24px; align-items: center; border-top: 1px solid var(--line); }
+  #vE .hop .num { font: 700 64px/1 var(--mono); color: var(--line); letter-spacing: -0.04em; }
+  #vE .hop .num b { color: var(--accent); }
+  #vE .hop h3 { font-size: 25px; letter-spacing: -0.02em; margin-bottom: 10px; }
+  #vE .hop p { color: var(--dim); font-size: 14.5px; line-height: 1.7; margin-bottom: 8px; }
+  #vE .hop p b { color: var(--ink); font-weight: 600; }
+  #vE .hop .tagline { font: 11.5px var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px; }
+  #vE .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); }
+  #vE .panel .bar { display: flex; gap: 6px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font: 11px var(--mono); color: var(--faint); }
+  #vE .panel .bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+  #vE .panel .body { padding: 16px; display: flex; flex-direction: column; gap: 9px; }
+  #vE .bubble { max-width: 85%; padding: 8px 12px; border-radius: 11px; font-size: 13px; line-height: 1.45; }
+  #vE .bubble.v { background: rgba(124,140,255,.18); align-self: flex-end; border-bottom-right-radius: 4px; }
+  #vE .bubble.a { background: #1b1e27; align-self: flex-start; border-bottom-left-radius: 4px; }
+  #vE .log { font: 12px/1.75 var(--mono); color: var(--dim); }
+  #vE .log .k { color: var(--accent2); } #vE .log .m { color: #c8d0ff; }
+  #vE .topic { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; align-items: center; }
+  #vE .topic .n { color: var(--faint); font: 11px var(--mono); }
+  #vE .topic b { font-weight: 600; font-size: 13px; }
+  #vE .topic .badge { font: 10.5px var(--mono); color: var(--accent2); border: 1px solid rgba(74,222,128,.3); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  #vE .band { text-align: center; border-top: 1px solid var(--line); padding: 90px 24px 150px; }
+  #vE .band h2 { font-size: 36px; letter-spacing: -0.025em; margin-bottom: 12px; }
+  #vE .band p { color: var(--dim); margin-bottom: 30px; }
+  #vE .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  #vE .btn { text-decoration: none; font-weight: 600; font-size: 15px; border-radius: 10px; padding: 13px 26px; }
+  #vE .btn.pri { background: var(--accent); color: #0b0d12; }
+  #vE .btn.sec { border: 1px solid var(--line); color: var(--ink); }
+  @media (max-width: 860px) { #vE .pipe { grid-template-columns: 1fr; gap: 10px; } #vE .link { height: 28px; width: 2px; justify-self: center; } #vE .link::after { right: -4px; top: auto; bottom: -2px; border-left-color: transparent; border-top-color: var(--line); } #vE .link i { display: none; } #vE .hop { grid-template-columns: 1fr; gap: 18px; padding: 56px 24px; } }
+
+  /* ============ VARIANT F — "Big Type" (typographic, almost no chrome) ============ */
+  #vF { min-height: 100vh; }
+  #vF .top { display: flex; justify-content: space-between; align-items: center; padding: 26px 32px; }
+  #vF .logo { font-weight: 700; font-size: 18px; } #vF .logo i { color: var(--accent); font-style: normal; }
+  #vF .top a { color: var(--dim); text-decoration: none; font-size: 14px; }
+  #vF .stmt { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; padding: 20px 8vw; border-top: 1px solid var(--line); }
+  #vF .stmt:first-of-type { border-top: 0; min-height: 76vh; }
+  #vF h2 { font-size: clamp(48px, 9.5vw, 118px); letter-spacing: -0.045em; line-height: 0.98; font-weight: 750; }
+  #vF h2 em { font-style: normal; color: var(--accent); }
+  #vF .cap { font: 13px/1.6 var(--mono); color: var(--faint); margin-top: 22px; max-width: 520px; }
+  #vF .cap b { color: var(--dim); }
+  #vF .codebox { padding: 20px 8vw 40px; }
+  #vF .codebox pre {
+    max-width: 680px; background: #0b0d12; border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px 22px; font: 13px/1.7 var(--mono); color: #c8d0ff; overflow-x: auto; position: relative;
+  }
+  #vF .copybtn {
+    position: absolute; top: 12px; right: 12px; background: var(--card); border: 1px solid var(--line); color: var(--dim);
+    font: 11px var(--mono); padding: 5px 12px; border-radius: 6px; cursor: pointer;
+  }
+  #vF .copybtn:hover { color: var(--ink); border-color: var(--accent); }
+  #vF .end { padding: 90px 8vw 150px; border-top: 1px solid var(--line); }
+  #vF .end h2 { font-size: clamp(40px, 7vw, 84px); }
+  #vF .end .cta { display: flex; gap: 14px; margin-top: 34px; flex-wrap: wrap; }
+  #vF .btn { text-decoration: none; font-weight: 600; font-size: 15px; border-radius: 10px; padding: 13px 26px; }
+  #vF .btn.pri { background: var(--accent); color: #0b0d12; }
+  #vF .btn.sec { border: 1px solid var(--line); color: var(--ink); }
 
   /* ================= floating prototype switcher ================= */
   #proto-bar {
@@ -188,79 +235,6 @@
 </style>
 </head>
 <body>
-
-<!-- ============================ VARIANT A — Spec Sheet ============================ -->
-<div class="variant" id="vA">
-  <nav>
-    <div class="logo">chat<i>flare</i></div>
-    <div class="tag">~5KB support chat widget</div>
-    <a href="#a-what">What it is</a>
-    <a href="#a-arch">Architecture</a>
-    <a href="#a-feat">Features</a>
-    <a href="#a-embed">Embed</a>
-    <a href="#a-conf">Configuration</a>
-    <a href="#a-wire">Wire protocol</a>
-    <a class="gh" href="https://github.com/ralphilius/chatflare">→ github.com/ralphilius/chatflare</a>
-  </nav>
-  <main>
-    <h1 id="a-what">chatflare</h1>
-    <p class="lead">
-      A lightweight support chat widget for your site. Visitor messages land in your team's
-      <b>Telegram supergroup</b> as forum topics; agent replies come back over WebSocket in real time.
-      Drop Intercom, keep the conversation.
-    </p>
-
-    <h2 id="a-arch">Architecture</h2>
-    <pre>visitor's site              Cloudflare                     Telegram
-┌──────────────┐  WebSocket  ┌──────────────────┐  Bot API  ┌──────────────┐
-│ &lt;chat-widget&gt;│ ◄─────────► │ Worker +         │ ─────────►│ supergroup   │
-│   (~5KB WC)  │             │ Durable Objects  │ ◄─webhook─│ forum topics │
-└──────────────┘             └──────────────────┘           └──────────────┘</pre>
-    <ul>
-      <li><b>Widget</b> — zero-dependency Web Component, esbuild → one file.</li>
-      <li><b>Worker</b> — TypeScript; <code>ChatSessionDO</code> per conversation (WebSocket + history + thread id, hibernation-friendly), <code>RouterDO</code> for email→thread reuse and thread→session routing.</li>
-      <li><b>Inbox adapters</b> — seam behind <code>ensureThread</code>/<code>postMessage</code>/<code>greet</code>. Ships <code>dev</code> (no credentials) and <code>telegram</code>.</li>
-    </ul>
-
-    <h2 id="a-feat">Features</h2>
-    <table>
-      <tr><th>Behavior</th><th>Detail</th></tr>
-      <tr><td>Name + email capture</td><td>start form, optional Turnstile check</td></tr>
-      <tr><td>Real-time chat</td><td>one WebSocket per conversation</td></tr>
-      <tr><td>Forum topics</td><td>one Telegram topic per conversation</td></tr>
-      <tr><td>Thread reuse</td><td>same email within <b>90 days</b> reuses its topic</td></tr>
-      <tr><td>Resume</td><td>page-refresh resume via localStorage within <b>1 hour</b></td></tr>
-      <tr><td>Reconnect</td><td>exponential backoff, 2s → 30s cap</td></tr>
-      <tr><td>Safety</td><td>input sanitising, length caps, origin allow-list</td></tr>
-      <tr><td>Dev mode</td><td>dev adapter + <code>/agent.html</code> console, zero credentials</td></tr>
-    </table>
-
-    <h2 id="a-embed">Embed</h2>
-    <button class="copybtn" data-copy="embed-snippet">copy</button>
-    <pre id="embed-snippet">&lt;chat-widget endpoint="https://chatflare.&lt;acct&gt;.workers.dev"&gt;&lt;/chat-widget&gt;
-&lt;script src="https://chatflare.&lt;acct&gt;.workers.dev/chat-widget.js" defer&gt;&lt;/script&gt;</pre>
-
-    <h2 id="a-conf">Configuration</h2>
-    <table>
-      <tr><th>var</th><th>purpose</th></tr>
-      <tr><td><code>INBOX_ADAPTER</code></td><td><code>"dev"</code> or <code>"telegram"</code></td></tr>
-      <tr><td><code>ALLOWED_ORIGINS</code></td><td>comma list; <code>*</code> while developing</td></tr>
-      <tr><td><code>TURNSTILE_SITE_KEY</code></td><td>set to enable Turnstile on the start form</td></tr>
-      <tr><td><code>TELEGRAM_CHAT_ID</code></td><td>supergroup id, e.g. <code>-100…</code></td></tr>
-    </table>
-    <p>Secrets via <code>wrangler secret put</code>: <code>TELEGRAM_BOT_TOKEN</code>, <code>TELEGRAM_WEBHOOK_SECRET</code>, <code>TURNSTILE_SECRET_KEY</code>, <code>DEV_CONSOLE_TOKEN</code>.</p>
-
-    <h2 id="a-wire">Wire protocol</h2>
-    <pre>// client -&gt; worker
-{ "type": "init",    "data": { "name": "Ada", "email": "a@b.co", "page": "/" } }
-{ "type": "message", "data": { "text": "hello" } }
-
-// worker -&gt; client
-{ "type": "ready",   "data": { "sessionId": "…", "history": [] } }
-{ "type": "message", "data": { "from": "agent", "text": "hi", "ts": 0 } }</pre>
-    <p>Deploy with <code>npm run deploy</code> or connect the repo to Workers Builds.</p>
-  </main>
-</div>
 
 <!-- ============================ VARIANT B — Billboard ============================ -->
 <div class="variant" id="vB">
@@ -347,69 +321,221 @@
   </section>
 </div>
 
-<!-- ========================= VARIANT C — The Conversation ========================= -->
-<div class="variant" id="vC">
-  <div class="topbar">
+<!-- ========================= VARIANT D — Split Editorial ========================= -->
+<div class="variant" id="vD">
+  <div class="split">
+    <div class="copy">
+      <div class="logo">chat<i>flare</i></div>
+      <div class="mid">
+        <h1>Your support inbox<br>is already on<br><em>your phone</em>.</h1>
+        <p class="sub">
+          chatflare is a ~5KB chat widget for your site. Visitor messages become
+          forum topics in your team's Telegram supergroup — replies stream back
+          over WebSocket. No Intercom. No Crisp. No new dashboard.
+        </p>
+        <div class="cta">
+          <a class="btn pri" href="https://github.com/ralphilius/chatflare">Get it on GitHub</a>
+          <a class="btn sec" href="/agent.html">Try the demo console</a>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>~5KB</b><span>widget, zero deps</span></div>
+          <div class="stat"><b>90d</b><span>thread reuse</span></div>
+          <div class="stat"><b>1h</b><span>refresh resume</span></div>
+        </div>
+      </div>
+      <a class="gh" href="https://github.com/ralphilius/chatflare">github.com/ralphilius/chatflare →</a>
+    </div>
+    <div class="stage">
+      <div class="tg">
+        <div class="mockbar"><i></i><i></i><i></i> Telegram — team supergroup</div>
+        <div class="body">
+          <div class="topic"><div><b>Ada · a@b.co</b><div class="n">static site question</div></div><span class="badge">topic #12</span></div>
+          <div class="topic"><div><b>Ben · ben@x.io</b><div class="n">pricing</div></div><span class="badge">topic #11</span></div>
+          <div class="topic"><div><b>Cleo · c@d.dev</b><div class="n">turnstile setup</div></div><span class="badge">topic #10</span></div>
+        </div>
+      </div>
+      <div class="chat">
+        <div class="mockbar"><i></i><i></i><i></i> visitor — your site</div>
+        <div class="body">
+          <div class="bubble a">Hi! What can we help you with?</div>
+          <div class="bubble v">Does it work on a static site?</div>
+          <div class="bubble a">One script tag — you're done.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rows">
+    <div class="row">
+      <div>
+        <h3>Topics, not tickets.</h3>
+        <p>Every conversation opens a forum topic in your supergroup. Reply inside the
+        topic and it lands in the visitor's chat bubble. Same email within 90 days
+        reuses the topic — full history, no re-introductions.</p>
+      </div>
+      <div class="mini">POST /webhook/telegram
+  X-Telegram-Bot-Api-Secret-Token ✓
+  thread#12 → session 8f3a…
+  → ChatSessionDO → ws ▶ visitor</div>
+    </div>
+    <div class="row">
+      <div class="mini">// client → worker
+{ "type": "init",    "data": { "name": "Ada", "email": "a@b.co" } }
+{ "type": "message", "data": { "text": "hello" } }
+// worker → client
+{ "type": "ready",   "data": { "sessionId": "…", "resumed": true } }</div>
+      <div>
+        <h3>Refreshes don't lose the thread.</h3>
+        <p>Sessions resume from localStorage for an hour — a refresh is a blip, not a new
+        chat. Dropped connections auto-reconnect with 2s→30s backoff. Turnstile and an
+        origin allow-list keep the channel clean.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="specfoot">
+    <code>Worker + Durable Objects · hibernation-friendly · Turnstile-ready · adapters: dev / telegram</code>
+    <a href="https://github.com/ralphilius/chatflare">View source →</a>
+  </div>
+</div>
+
+<!-- ============================ VARIANT E — Pipeline ============================ -->
+<div class="variant" id="vE">
+  <header>
+    <div class="logo">chat<i>flare</i></div>
+    <nav>
+      <a href="https://github.com/ralphilius/chatflare">GitHub</a>
+      <a href="/agent.html">Demo console</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>From your site to your Telegram<br>in <em>~5KB</em>.</h1>
+    <p class="sub">A support chat widget with three moving parts and nothing else.
+    Watch a message make the trip.</p>
+  </div>
+
+  <div class="pipe">
+    <div class="node"><div class="ic">🖥</div><b>your site</b><span>&lt;chat-widget&gt;<br>~5KB WC</span></div>
+    <div class="link"><i></i></div>
+    <div class="node"><div class="ic">⚡</div><b>Cloudflare edge</b><span>Worker +<br>Durable Objects</span></div>
+    <div class="link"><i></i></div>
+    <div class="node"><div class="ic">✈</div><b>Telegram</b><span>supergroup<br>forum topics</span></div>
+  </div>
+
+  <div class="hop">
+    <div class="num"><b>01</b></div>
+    <div>
+      <div class="tagline">on your site</div>
+      <h3>A bubble visitors actually use</h3>
+      <p>Name + email once, then a clean thread. <b>Refresh resumes within an hour</b>,
+      dropped connections reconnect on a 2s→30s backoff. Optional Turnstile keeps bots out.</p>
+      <p>One script tag, zero dependencies — no framework required, no 400KB apology.</p>
+    </div>
+    <div class="panel">
+      <div class="bar"><i></i><i></i><i></i> &lt;chat-widget&gt; on your-site.com</div>
+      <div class="body">
+        <div class="bubble a">Hi Ada! Welcome back — picking up your thread.</div>
+        <div class="bubble v">Wait, you remembered me?</div>
+        <div class="bubble a">Same email, same topic. 90-day thread reuse.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hop">
+    <div class="num"><b>02</b></div>
+    <div>
+      <div class="tagline">at the edge</div>
+      <h3>One Durable Object per conversation</h3>
+      <p><b>ChatSessionDO</b> holds the socket, history, and thread id — and
+      hibernates when idle, so quiet chats cost nothing. <b>RouterDO</b> maps
+      email→thread and inbound replies→session.</p>
+      <p>TypeScript, one WebSocket per conversation, origin allow-list.</p>
+    </div>
+    <div class="panel">
+      <div class="bar"><i></i><i></i><i></i> ChatSessionDO — live</div>
+      <div class="body">
+        <div class="log"><span class="k">open</span>   ws 8f3a… origin your-site.com ✓<br><span class="k">init</span>   Ada a@b.co → thread#12 (reused, 41d)<br><span class="k">msg</span>    "does it work on static?" → bot api → topic#12<br><span class="k">idle</span>   hibernating… state persisted</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hop">
+    <div class="num"><b>03</b></div>
+    <div>
+      <div class="tagline">in your pocket</div>
+      <h3>Your team replies from Telegram</h3>
+      <p>Each conversation is a <b>forum topic in your supergroup</b>. Reply in the
+      topic — the webhook routes it straight into the visitor's bubble.</p>
+      <p>No seats, no dashboard, no "did anyone check Intercom today".</p>
+    </div>
+    <div class="panel">
+      <div class="bar"><i></i><i></i><i></i> Telegram — team supergroup</div>
+      <div class="body">
+        <div class="topic"><div><b>Ada · a@b.co</b><div class="n">static site question</div></div><span class="badge">topic #12</span></div>
+        <div class="topic"><div><b>Ben · ben@x.io</b><div class="n">pricing</div></div><span class="badge">topic #11</span></div>
+        <div class="topic"><div><b>Dan · dan@e.co</b><div class="n">reused thread · 41d</div></div><span class="badge">topic #7</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band">
+    <h2>Prefer zero credentials?</h2>
+    <p>The dev adapter runs the whole thing locally — reply from /agent.html.</p>
+    <div class="cta">
+      <a class="btn pri" href="https://github.com/ralphilius/chatflare">Star on GitHub</a>
+      <a class="btn sec" href="/agent.html">Open demo console</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ VARIANT F — Big Type ============================ -->
+<div class="variant" id="vF">
+  <div class="top">
     <div class="logo">chat<i>flare</i></div>
     <a href="https://github.com/ralphilius/chatflare">GitHub ↗</a>
   </div>
-  <div class="thread">
-    <div class="sys">today · conversation started</div>
 
-    <div class="msg you"><div class="av">you</div><div class="body">what's chatflare?</div></div>
-    <div class="msg them"><div class="av">cf</div><div class="body">
-      <h1>A support chat widget<br>that's <em>~5KB</em>.</h1>
-      <p class="dim">Your visitors get a chat bubble. Your team gets a Telegram forum topic.
-      Replies stream back over WebSocket. It's the "drop Intercom, keep the conversation" idea.</p>
-    </div></div>
+  <div class="stmt">
+    <h2>~5KB.</h2>
+    <div class="cap">that's the whole support widget. a zero-dependency
+    web component — <b>no react, no bundle apology.</b></div>
+  </div>
 
-    <div class="msg you"><div class="av">you</div><div class="body">how does it get to Telegram?</div></div>
-    <div class="msg them"><div class="av">cf</div><div class="body">
-      <p>Three hops, all managed for you:</p>
-      <pre>your site ──WebSocket──▶ Cloudflare
-   Worker + Durable Objects ──Bot API──▶ Telegram
-        ◀──────────── webhook ──────────  supergroup topics</pre>
-      <p class="dim">A Durable Object holds each conversation: socket, history, thread id.
-      It hibernates when idle, so quiet chats cost you nothing.</p>
-    </div></div>
+  <div class="stmt">
+    <h2>Two tags<br>and <em>it's live</em>.</h2>
+    <div class="cap">works on any site that can run a script tag.</div>
+  </div>
 
-    <div class="msg you"><div class="av">you</div><div class="body">what if a visitor refreshes? or comes back next month?</div></div>
-    <div class="msg them"><div class="av">cf</div><div class="body">
-      <div class="feats">
-        <div><i>✓</i><span><b>Refresh?</b> Resumes within 1 hour via localStorage.</span></div>
-        <div><i>✓</i><span><b>Same email, 90 days?</b> Reuses the same Telegram topic — full history for your team.</span></div>
-        <div><i>✓</i><span><b>Dropped connection?</b> Auto-reconnects, 2s → 30s backoff.</span></div>
-        <div><i>✓</i><span><b>Bots?</b> Optional Turnstile + origin allow-list.</span></div>
-      </div>
-    </div></div>
+  <div class="codebox">
+    <pre id="f-snippet">&lt;chat-widget endpoint="https://chatflare.&lt;acct&gt;.workers.dev"&gt;&lt;/chat-widget&gt;
+&lt;script src="https://chatflare.&lt;acct&gt;.workers.dev/chat-widget.js" defer&gt;&lt;/script&gt;<button class="copybtn" data-copy="f-snippet">copy</button></pre>
+  </div>
 
-    <div class="msg you"><div class="av">you</div><div class="body">how do I add it to my site?</div></div>
-    <div class="msg them"><div class="av">cf</div><div class="body">
-      <p>Two tags:</p>
-      <pre id="c-snippet">&lt;chat-widget endpoint="https://chatflare.&lt;acct&gt;.workers.dev"&gt;&lt;/chat-widget&gt;
-&lt;script src="https://chatflare.&lt;acct&gt;.workers.dev/chat-widget.js" defer&gt;&lt;/script&gt;</pre>
-      <div class="attach"><span class="dot"></span> chat-widget.js · ~5KB · zero dependencies</div>
-    </div></div>
+  <div class="stmt">
+    <h2>Your team replies<br>from <em>Telegram</em>.</h2>
+    <div class="cap">every conversation = a forum topic in your supergroup.
+    same email within 90 days reuses it. <b>no new inbox to check.</b></div>
+  </div>
 
-    <div class="msg you"><div class="av">you</div><div class="body">and my team replies from where?</div></div>
-    <div class="msg them"><div class="av">cf</div><div class="body">
-      <p>Your Telegram supergroup. One forum topic per visitor —
-      reply in the topic and it lands in their chat bubble. No new dashboard to check.</p>
-      <div class="attach"><span class="dot"></span> prefer zero credentials? the dev adapter + /agent.html console runs the whole thing locally</div>
-    </div></div>
+  <div class="stmt">
+    <h2>Refreshes don't<br><em>lose the thread</em>.</h2>
+    <div class="cap">sessions resume for 1h · auto-reconnect 2s→30s ·
+    durable objects hibernate when idle</div>
+  </div>
 
-    <div class="time">───</div>
+  <div class="stmt">
+    <h2>No Intercom.<br>No bill. <em>No 400KB.</em></h2>
+    <div class="cap">runs on your cloudflare account — worker + durable objects at the edge.</div>
+  </div>
 
-    <div class="msg them"><div class="av">cf</div><div class="body">
-      <p><b>Want to see it?</b> This page's chat button talks to the real Worker.
-      Open <a href="/agent.html">/agent.html</a> in another tab and reply to yourself.</p>
-      <div class="ctaRow">
-        <a class="pri" href="#" id="c-open-chat">Open the live widget</a>
-        <a class="sec" href="https://github.com/ralphilius/chatflare">Star the repo</a>
-      </div>
-    </div></div>
-
-    <div class="msg you"><div class="av">you</div><div class="body"><span class="typing"><i></i><i></i><i></i></span></div></div>
+  <div class="end">
+    <h2>chat<em>flare</em></h2>
+    <div class="cap">support chat that respects your bundle budget and your team's habits.</div>
+    <div class="cta">
+      <a class="btn pri" href="https://github.com/ralphilius/chatflare">Star on GitHub</a>
+      <a class="btn sec" href="/agent.html">Try it live</a>
+    </div>
   </div>
 </div>
 
@@ -423,9 +549,10 @@
 <script>
 (function () {
   var VARIANTS = [
-    { key: 'A', name: 'Spec Sheet' },
     { key: 'B', name: 'Billboard' },
-    { key: 'C', name: 'The Conversation' }
+    { key: 'D', name: 'Split Editorial' },
+    { key: 'E', name: 'Pipeline' },
+    { key: 'F', name: 'Big Type' }
   ];
 
   // Equivalent of NODE_ENV gating: hide the bar on real domains unless the
@@ -437,26 +564,14 @@
   var barAllowed = previewHost || params.has('variant');
 
   function current() {
-    var v = (params.get('variant') || 'A').toUpperCase();
-    return VARIANTS.some(function (x) { return x.key === v; }) ? v : 'A';
-  }
-
-  var widgetLoaded = false;
-  function ensureWidget() {
-    if (widgetLoaded) return;
-    widgetLoaded = true;
-    var el = document.createElement('chat-widget');
-    document.body.appendChild(el);
-    var s = document.createElement('script');
-    s.src = '/chat-widget.js'; s.defer = true;
-    document.body.appendChild(s);
+    var v = (params.get('variant') || 'B').toUpperCase();
+    return VARIANTS.some(function (x) { return x.key === v; }) ? v : 'B';
   }
 
   function show(key, push) {
     VARIANTS.forEach(function (v) {
       document.getElementById('v' + v.key).classList.toggle('on', v.key === key);
     });
-    if (key === 'C') ensureWidget();
     if (push !== false) {
       params.set('variant', key);
       history.replaceState(null, '', location.pathname + '?' + params);
@@ -481,19 +596,11 @@
     if (e.key === 'ArrowRight') step(1);
   });
 
-  var openBtn = document.getElementById('c-open-chat');
-  if (openBtn) openBtn.addEventListener('click', function (e) {
-    e.preventDefault(); ensureWidget();
-    var w = document.querySelector('chat-widget');
-    if (w && w.open) w.open(); else if (w && w.shadowRoot) {
-      var b = w.shadowRoot.querySelector('button'); if (b) b.click();
-    }
-  });
-
   document.querySelectorAll('[data-copy]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var el = document.getElementById(btn.getAttribute('data-copy'));
-      navigator.clipboard && navigator.clipboard.writeText(el.textContent);
+      var text = el.textContent.replace(btn.textContent, '');
+      navigator.clipboard && navigator.clipboard.writeText(text);
       btn.textContent = 'copied'; setTimeout(function () { btn.textContent = 'copy'; }, 1200);
     });
   });
