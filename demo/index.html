@@ -58,21 +58,36 @@
   .topic .badge { font: 10.5px var(--mono); color: #0d8a55; border: 1px solid var(--accent-dim); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
   section { max-width: 1120px; margin: 0 auto; padding: 80px 24px; }
   .sectitle { text-align: center; font-size: 34px; letter-spacing: -0.02em; margin-bottom: 12px; }
-  .secsub { text-align: center; color: var(--dim); margin-bottom: 48px; }
+  .secsub { text-align: center; color: var(--dim); margin-bottom: 48px; max-width: 640px; margin-left: auto; margin-right: auto; }
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
   .card h3 { font-size: 16px; margin-bottom: 8px; }
   .card h3 span { color: var(--accent); margin-right: 8px; font-family: var(--mono); font-size: 13px; }
   .card p { color: var(--dim); font-size: 14px; line-height: 1.6; }
-  .vs { display: grid; grid-template-columns: 1fr auto 1fr; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-  .vs > div { padding: 28px; }
-  .vs .them { background: var(--card); }
-  .vs .us { background: var(--accent-soft); }
-  .vs h4 { font: 12px var(--mono); color: var(--faint); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 16px; }
-  .vs .us h4 { color: var(--accent); }
-  .vs li { list-style: none; color: var(--dim); font-size: 14px; padding: 6px 0; }
-  .vs .us li { color: var(--ink); }
-  .vs .mid { display: flex; align-items: center; font: 20px var(--mono); color: var(--faint); padding: 0 8px; }
+
+  /* the gap: too little / too much / yours */
+  .gap { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .gapcol { border: 1px solid var(--line); border-radius: 14px; padding: 26px; background: var(--card); }
+  .gapcol .tag { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--faint); margin-bottom: 14px; display: block; }
+  .gapcol h3 { font-size: 17px; margin-bottom: 10px; }
+  .gapcol p { color: var(--dim); font-size: 14px; line-height: 1.65; }
+  .gapcol.yours { background: var(--accent-soft); border-color: var(--accent-dim); }
+  .gapcol.yours .tag { color: var(--accent); }
+
+  /* numbered flow */
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; counter-reset: step; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 26px; position: relative; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--accent-soft2); color: var(--accent);
+    font: 700 14px var(--mono); margin-bottom: 14px;
+  }
+  .step h3 { font-size: 16px; margin-bottom: 8px; }
+  .step p { color: var(--dim); font-size: 14px; line-height: 1.65; }
+  .step .tech { display: block; margin-top: 12px; font: 11px var(--mono); color: var(--faint); }
+
   .band { text-align: center; padding: 100px 24px 80px; }
   .band h2 { font-size: 40px; letter-spacing: -0.03em; margin-bottom: 14px; }
   .band p { color: var(--dim); margin-bottom: 30px; }
@@ -87,6 +102,13 @@
     font: 11px var(--mono); padding: 5px 12px; border-radius: 6px; cursor: pointer;
   }
   .copybtn:hover { color: #fff; border-color: #8fa0ff; }
+
+  /* faq */
+  .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .q { border: 1px solid var(--line); border-radius: 14px; padding: 24px; background: var(--card); }
+  .q h3 { font-size: 15.5px; margin-bottom: 8px; }
+  .q p { color: var(--dim); font-size: 14px; line-height: 1.65; }
+
   footer {
     max-width: 1120px; margin: 0 auto; padding: 30px 24px 44px; display: flex;
     justify-content: space-between; color: var(--faint); font-size: 13px;
@@ -94,8 +116,7 @@
   }
   footer a { color: var(--dim); text-decoration: none; }
   @media (max-width: 820px) {
-    .mockwrap, .cards, .vs { grid-template-columns: 1fr; }
-    .vs .mid { justify-content: center; padding: 8px; }
+    .mockwrap, .cards, .gap, .steps, .faq { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -146,40 +167,116 @@
   </div>
 
   <section>
-    <h2 class="sectitle">Built for how small teams actually work</h2>
-    <p class="secsub">The tools your team already has, wired to your website.</p>
-    <div class="cards">
-      <div class="card"><h3><span>⚡</span>Replies in real time</h3><p>Messages appear the moment your team sends them. Customers feel heard, not queued.</p></div>
-      <div class="card"><h3><span>#</span>One topic per customer</h3><p>Every conversation gets its own Telegram forum topic. Anyone on the team can pick it up — context included.</p></div>
-      <div class="card"><h3><span>↺</span>Conversations don't get lost</h3><p>A customer who comes back within 90 days lands in the same thread. No "can you repeat your question?".</p></div>
-      <div class="card"><h3><span>🌍</span>Fast everywhere</h3><p>Runs on Cloudflare's global network — snappy for a customer in Perth or Pittsburgh.</p></div>
-      <div class="card"><h3><span>✓</span>Spam stays out</h3><p>Optional human-verification on the start form and a lock to your domain keep bots from ringing your phone.</p></div>
-      <div class="card"><h3><span>⌁</span>Your inbox, your rules</h3><p>Telegram today. The design leaves room for other inboxes later — you're not locked in.</p></div>
+    <h2 class="sectitle">The gap between a contact form and Intercom</h2>
+    <p class="secsub">Small teams are stuck choosing between a mailbox nobody watches and a platform built for a hundred agents.</p>
+    <div class="gap">
+      <div class="gapcol">
+        <span class="tag">Too little</span>
+        <h3>A contact form</h3>
+        <p>Messages land in an inbox someone checks twice a day. The customer waits hours, writes again on social, or just leaves. There's no thread, no context, no way to tell what's been answered.</p>
+      </div>
+      <div class="gapcol">
+        <span class="tag">Too much</span>
+        <h3>Intercom, Crisp &amp; co.</h3>
+        <p>Per-seat pricing that grows with every hire. A dashboard your team forgets to open. Hundreds of kilobytes of JavaScript on every page load. And your customer conversations live in their cloud, under their export policy.</p>
+      </div>
+      <div class="gapcol yours">
+        <span class="tag">Yours</span>
+        <h3>chatflare</h3>
+        <p>A ~5KB bubble on your site, a topic per customer in your Telegram group, and replies in real time. Runs on your own Cloudflare account — nothing between you and your customers but the tools you already use.</p>
+      </div>
     </div>
   </section>
 
   <section>
-    <h2 class="sectitle">Why not Intercom?</h2>
-    <p class="secsub">Same conversations, none of the overhead.</p>
-    <div class="vs">
-      <div class="them">
-        <h4>Intercom / Crisp</h4>
-        <ul>
-          <li>· priced per seat — grows with every hire</li>
-          <li>· another dashboard to check (or forget to)</li>
-          <li>· heavy scripts that slow your site</li>
-          <li>· your customer data lives in their cloud</li>
-        </ul>
+    <h2 class="sectitle">How a conversation travels</h2>
+    <p class="secsub">From a visitor's question to a teammate's pocket and back — in seconds.</p>
+    <div class="steps">
+      <div class="step">
+        <h3>A visitor opens the bubble</h3>
+        <p>They give a name and email, type their question, and the chat connects instantly. The widget is a ~5KB self-contained component — it doesn't drag a framework onto your page.</p>
+        <span class="tech">chat-widget.js · ~5KB · zero dependencies</span>
       </div>
-      <div class="mid">vs</div>
-      <div class="us">
-        <h4>chatflare</h4>
-        <ul>
-          <li>· no per-seat pricing — runs on your own Cloudflare account</li>
-          <li>· replies happen in Telegram, where your team already is</li>
-          <li>· ~5KB — invisible to your page speed</li>
-          <li>· conversations stay in your group, under your control</li>
-        </ul>
+      <div class="step">
+        <h3>The message becomes a topic</h3>
+        <p>A tiny Cloudflare Worker opens a forum topic in your team's Telegram supergroup — titled with the visitor's name, email, and where on your site they asked from.</p>
+        <span class="tech">Worker · Durable Objects · Telegram forum topics</span>
+      </div>
+      <div class="step">
+        <h3>A teammate replies in Telegram</h3>
+        <p>Anyone in the group answers inside the topic, from the phone or desktop app they already have open. No seat to provision, no dashboard to install, no password to share.</p>
+        <span class="tech">Telegram Bot API · webhook</span>
+      </div>
+      <div class="step">
+        <h3>The answer lands live</h3>
+        <p>The reply streams back over the open connection and appears in the bubble within moments. If the visitor's network drops, the widget quietly reconnects and picks up where it left off.</p>
+        <span class="tech">WebSocket · auto-reconnect with backoff</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sectitle">Built for how small teams actually work</h2>
+    <p class="secsub">Every detail assumes a handful of busy people, not a support department.</p>
+    <div class="cards">
+      <div class="card"><h3><span>⚡</span>Replies in real time</h3><p>Messages travel over a persistent connection in both directions — customers feel heard the moment your team hits send, not on the next page refresh.</p></div>
+      <div class="card"><h3><span>#</span>One topic per customer</h3><p>Each conversation gets its own Telegram forum topic with the visitor's name and email as the title. Anyone on the team can pick it up, and the whole history is right there.</p></div>
+      <div class="card"><h3><span>↺</span>Conversations don't get lost</h3><p>A customer who comes back within 90 days lands in the same thread — "can you repeat your order number?" becomes a thing of the past. A refresh within the hour resumes their chat mid-sentence.</p></div>
+      <div class="card"><h3><span>🌍</span>Fast everywhere</h3><p>The whole widget weighs about as much as a small image and runs on Cloudflare's global network — snappy for a customer in Perth or Pittsburgh, on Wi-Fi or a phone signal.</p></div>
+      <div class="card"><h3><span>✓</span>Spam stays out</h3><p>An optional human check on the start form and a lock that only lets your own domain connect keep bots from ringing your team's phones at 3am.</p></div>
+      <div class="card"><h3><span>⌁</span>Your inbox, your rules</h3><p>Telegram today, but the inbox is a swappable piece — the design leaves room for whatever your team prefers later. Your conversations are never trapped.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sectitle">Live in an afternoon, yours forever</h2>
+    <p class="secsub">One deploy to your Cloudflare account. No license key, no phone-home, no invoice that scales with your headcount.</p>
+    <div class="steps">
+      <div class="step">
+        <h3>Deploy the worker</h3>
+        <p>Fork or clone the repo and run one command — or connect it to Cloudflare Workers Builds so every push deploys itself. The whole backend is a single Worker.</p>
+        <span class="tech">npm run deploy · Workers Builds</span>
+      </div>
+      <div class="step">
+        <h3>Add the bot to your group</h3>
+        <p>Create a Telegram supergroup, enable Topics, add your bot as an admin. That's the entire "admin console" — Telegram's app is already on everyone's phone.</p>
+        <span class="tech">@BotFather · supergroup with Topics</span>
+      </div>
+      <div class="step">
+        <h3>Paste two lines</h3>
+        <p>Drop the snippet into your site's HTML — hand it to whoever manages the site, or paste it yourself in a template. The chat bubble appears on every page.</p>
+        <span class="tech">2 lines of HTML · works on any site</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sectitle">Straight answers</h2>
+    <p class="secsub">The questions everyone asks before pasting a chat widget into their site.</p>
+    <div class="faq">
+      <div class="q">
+        <h3>What does it cost to run?</h3>
+        <p>Your own Cloudflare bill — and most small sites sit comfortably inside the free tier. There's no subscription, no per-seat fee, and no premium tier hiding the basics.</p>
+      </div>
+      <div class="q">
+        <h3>Where do my conversations live?</h3>
+        <p>In your Telegram group and on your Cloudflare account. No third-party dashboard holds your customer data, and there's nothing to export when you leave — it's already yours.</p>
+      </div>
+      <div class="q">
+        <h3>What if a customer closes the tab?</h3>
+        <p>Refreshing within an hour resumes the chat exactly where it stopped. Coming back within 90 days reopens the same Telegram thread, so the context never resets.</p>
+      </div>
+      <div class="q">
+        <h3>Do we have to use Telegram?</h3>
+        <p>It's the inbox that ships today — plus a built-in dev console for trying everything locally without any credentials. The inbox sits behind a small adapter, so other backends can slot in.</p>
+      </div>
+      <div class="q">
+        <h3>Can we restyle it to match our brand?</h3>
+        <p>It's a plain web component with readable source — change the colors, the copy, the whole look. Nothing is obfuscated or locked behind a hosted bundle.</p>
+      </div>
+      <div class="q">
+        <h3>Will it slow our site down?</h3>
+        <p>The widget is ~5KB with zero dependencies and loads deferred — invisible to your page speed. Compare that to the hundreds of kilobytes the hosted widgets ship.</p>
       </div>
     </div>
   </section>
@@ -195,7 +292,7 @@
   </section>
 
   <footer>
-    <span>chatflare — open source, MIT</span>
+    <span>chatflare — support chat that lands in Telegram</span>
     <a href="https://github.com/ralphilius/chatflare">github.com/ralphilius/chatflare</a>
   </footer>
 </div>
