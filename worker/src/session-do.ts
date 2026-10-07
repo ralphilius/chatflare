@@ -167,6 +167,7 @@ export class ChatSessionDO extends DurableObject<Env> {
     }
 
     const sessionId = this.ctx.id.toString();
+    const adapter = adapterFor(this.env);
     this.state = {
       // Latest form values win everywhere: a resume re-sends the stored ones,
       // and an edited resubmit carries the correction into register/greet so
@@ -179,12 +180,16 @@ export class ChatSessionDO extends DurableObject<Env> {
       registered: this.state?.registered ?? Boolean(this.state?.threadId),
       greeted: this.state?.greeted ?? Boolean(this.state?.threadId),
     };
+    if (this.state.threadId && !adapter.ownsThread(this.state.threadId)) {
+      this.state.threadId = null;
+      this.state.registered = false;
+      this.state.greeted = false;
+    }
 
     // Setup runs as resumable steps; on failure we report it and keep whatever
     // progress state holds, so a retry continues where it stopped instead of
     // duplicating work (e.g. a second inbox topic, a lost greeting).
     try {
-      const adapter = adapterFor(this.env);
       const router = this.routerStub();
 
       // Thread: keep the stored one, else reuse the visitor's last thread
@@ -195,7 +200,11 @@ export class ChatSessionDO extends DurableObject<Env> {
         );
         const reuse = (await reuseRes.json()) as { threadId: string; updatedAt: number } | null;
 
-        if (reuse?.threadId && Date.now() - reuse.updatedAt < REUSE_WINDOW_MS) {
+        if (
+          reuse?.threadId &&
+          adapter.ownsThread(reuse.threadId) &&
+          Date.now() - reuse.updatedAt < REUSE_WINDOW_MS
+        ) {
           this.state.threadId = reuse.threadId;
           this.state.greeted = true; // already greeted when the thread was created
         } else {
@@ -250,7 +259,8 @@ export class ChatSessionDO extends DurableObject<Env> {
       this.send(ws, { type: "error", data: { message: checked.error ?? "Invalid message." } });
       return;
     }
-    if (!this.state?.threadId) {
+    const adapter = adapterFor(this.env);
+    if (!this.state?.threadId || !adapter.ownsThread(this.state.threadId)) {
       this.send(ws, { type: "error", data: { message: "Session not initialised." } });
       return;
     }
@@ -258,7 +268,7 @@ export class ChatSessionDO extends DurableObject<Env> {
     // Deliver to the inbox first — only successful sends enter history, so a
     // visitor retry after a failure can't duplicate the message.
     try {
-      await adapterFor(this.env).postMessage(this.env, this.state.threadId, {
+      await adapter.postMessage(this.env, this.state.threadId, {
         name: this.state.user.name,
         text: checked.value,
       });

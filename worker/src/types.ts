@@ -5,11 +5,11 @@ export interface Env {
   ROUTER: DurableObjectNamespace;
   ASSETS: Fetcher;
 
-  INBOX_ADAPTER: string; // "dev" | "telegram"
+  INBOX_ADAPTER?: string; // "dev" (default) | "telegram"
   ALLOWED_ORIGINS: string;
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET_KEY?: string;
-  TELEGRAM_CHAT_ID: string;
+  TELEGRAM_CHAT_ID?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
   DEV_CONSOLE_TOKEN?: string;

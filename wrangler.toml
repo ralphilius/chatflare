@@ -2,8 +2,10 @@ name = "chatflare"
 main = "worker/src/index.ts"
 compatibility_date = "2025-10-01"
 
-# Keep vars set in the Cloudflare dashboard — `wrangler deploy` won't delete
-# them. Manage [vars] in the file, the UI, or both.
+# Keep vars set in the Cloudflare dashboard that this file doesn't define —
+# `wrangler deploy` won't delete them. Any key listed in [vars] below is
+# re-uploaded on every deploy and overwrites the dashboard value, so
+# dashboard-managed keys (INBOX_ADAPTER, TELEGRAM_CHAT_ID) must stay out of it.
 keep_vars = true
 
 # Wrangler runs this before dev/deploy — bundles the widget to demo/chat-widget.js.
@@ -11,20 +13,22 @@ keep_vars = true
 [build]
 command = "npm install && npm run build"
 
+# Set in the Cloudflare dashboard (Settings -> Variables and Secrets), not here:
+#   INBOX_ADAPTER     - "dev" (default when unset: messages stay in the Worker,
+#                       reply via /agent.html) or "telegram" (relays to a
+#                       Telegram supergroup with Topics enabled)
+#   TELEGRAM_CHAT_ID  - supergroup id (a negative number, e.g. "-1001234567890").
+#                       Required when INBOX_ADAPTER = "telegram". The group must
+#                       have Topics enabled and the bot as admin.
 [vars]
-# "dev" uses the built-in dev adapter (messages stay in the Worker, reply via /agent.html).
-# "telegram" relays to a Telegram supergroup with Topics enabled.
-INBOX_ADAPTER = "dev"
 # Comma-separated list of origins allowed to call /api/* and open the WebSocket.
 # Lock this down to your real site origin(s) in production, e.g. "https://example.com".
 ALLOWED_ORIGINS = "*"
 # Set both to enable Cloudflare Turnstile on the start-chat form. Leave empty to disable.
 TURNSTILE_SITE_KEY = ""
-# Telegram supergroup id (a negative number, e.g. "-1001234567890"). Required when
-# INBOX_ADAPTER = "telegram". The group must have Topics enabled and the bot as admin.
-TELEGRAM_CHAT_ID = ""
 
-# Secrets (set via `wrangler secret put <NAME>`):
+# Secrets (set via `wrangler secret put <NAME>` or as runtime secrets in the
+# dashboard — not under Settings -> Build, which never reaches the Worker):
 #   TELEGRAM_BOT_TOKEN        - token from @BotFather
 #   TELEGRAM_WEBHOOK_SECRET   - random string; Telegram sends it back in the
 #                               X-Telegram-Bot-Api-Secret-Token header on each update

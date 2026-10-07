@@ -18,6 +18,7 @@ async function tgCall<T>(
   payload: Record<string, unknown>,
 ): Promise<T> {
   if (!env.TELEGRAM_BOT_TOKEN) throw new Error("TELEGRAM_BOT_TOKEN is not set");
+  if (!env.TELEGRAM_CHAT_ID) throw new Error("TELEGRAM_CHAT_ID is not set");
   const res = await fetch(`${API}/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -31,6 +32,8 @@ async function tgCall<T>(
 }
 
 export const telegramAdapter: InboxAdapter = {
+  ownsThread: (id) => /^\d+$/.test(id),
+
   async ensureThread(env: Env, sessionId: string, user: VisitorInfo) {
     // Caller (ChatSessionDO) has already handled the reuse check via RouterDO;
     // reaching this means "create a fresh topic".

@@ -147,12 +147,11 @@ export default {
     // --- dev console API -----------------------------------------------------
     if (path.startsWith("/api/dev/")) {
       if (!corsOk(request, env)) return new Response("forbidden origin", { status: 403 });
-      if (env.INBOX_ADAPTER !== "dev") {
+      if ((env.INBOX_ADAPTER || "dev") !== "dev") {
         return Response.json({ error: "dev adapter not active" }, { status: 404 });
       }
       // These endpoints expose every session's history and can inject agent
-      // replies. When deployed with DEV_CONSOLE_TOKEN set, require a bearer
-      // token; without it they stay open (local-dev default).
+      // replies. They stay open without a token only on localhost.
       if (env.DEV_CONSOLE_TOKEN) {
         const auth = request.headers.get("Authorization") ?? "";
         if (auth !== `Bearer ${env.DEV_CONSOLE_TOKEN}`) {
@@ -162,6 +161,12 @@ export default {
             Response.json({ error: "unauthorized" }, { status: 401 }),
           );
         }
+      } else if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+        return withCors(
+          request,
+          env,
+          Response.json({ error: "dev console disabled: set DEV_CONSOLE_TOKEN" }, { status: 403 }),
+        );
       }
       if (path === "/api/dev/sessions" && request.method === "GET") {
         return withCors(request, env, await routerStub(env).fetch("https://router/sessions"));
