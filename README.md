@@ -47,8 +47,11 @@ http://localhost:8787/agent.html in a second tab and reply as the agent.
 
 ## Configuration
 
-`wrangler.toml` `[vars]` (or the Cloudflare dashboard — `keep_vars = true` keeps
-dashboard-managed values on deploy):
+Vars live in `wrangler.toml` `[vars]` or the Cloudflare dashboard (Settings →
+Variables and Secrets). `keep_vars = true` keeps dashboard values only for keys
+**not** listed in `[vars]` — a key in the file overwrites the dashboard on every
+deploy. `INBOX_ADAPTER` and `TELEGRAM_CHAT_ID` are therefore dashboard-only;
+`INBOX_ADAPTER` defaults to `"dev"` when unset (local `wrangler dev` included).
 
 | var | purpose |
 | --- | --- |
@@ -60,7 +63,8 @@ dashboard-managed values on deploy):
 Secrets (`wrangler secret put` or `.dev.vars` locally):
 
 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`,
-`DEV_CONSOLE_TOKEN` (locks `/api/dev/*` behind a bearer token when set).
+`DEV_CONSOLE_TOKEN` (`/api/dev/*` requires this token on any non-localhost host
+and stays open only under `wrangler dev` on localhost).
 
 Deploy with `npm run deploy` (runs the widget build itself via `[build].command`)
 or connect the repo to Workers Builds — a bare `npx wrangler deploy` works
@@ -73,9 +77,11 @@ because `wrangler.toml` lives at the repo root.
    admin. Get the group id (forward a message to `@getmyid_bot`/`@RawDataBot`,
    or read it from `getUpdates` after posting — it's the `-100…` `chat.id`).
 3. `wrangler secret put TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`
-   (any random string), and optionally `TURNSTILE_SECRET_KEY`.
-4. Set `INBOX_ADAPTER="telegram"`, `TELEGRAM_CHAT_ID`, and `ALLOWED_ORIGINS` in
-   `wrangler.toml`, then `npm run deploy`.
+   (any random string), and optionally `TURNSTILE_SECRET_KEY` — or add them as
+   runtime secrets in the dashboard (Settings → Variables and Secrets, not
+   Settings → Build, whose values never reach the Worker).
+4. In the dashboard, set `INBOX_ADAPTER="telegram"` and `TELEGRAM_CHAT_ID`;
+   set `ALLOWED_ORIGINS` in `wrangler.toml`, then `npm run deploy`.
 5. Point Telegram at the worker:
    `TELEGRAM_BOT_TOKEN=… TELEGRAM_WEBHOOK_SECRET=… WORKER_URL=https://chatflare.….workers.dev npm run setup:telegram`
 
