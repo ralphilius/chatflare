@@ -258,6 +258,38 @@
     [data-variant="v3"] .mockwrap { transform: none; margin-top: 12px; }
     [data-variant="v3"] .mock:last-child { transform: translateY(28px); }
   }
+
+  /* --- V4: the stage (dark panel, live map) --- */
+  [data-variant="v4"] .hero { padding-bottom: 24px; }
+  [data-variant="v4"] .stage {
+    position: relative; max-width: 1160px; margin: 36px auto 72px;
+    padding: 210px 48px 48px; border-radius: 22px; overflow: hidden;
+    background: #14181f;
+    background-image: radial-gradient(circle, rgba(255,255,255,.06) 1px, transparent 1.4px);
+    background-size: 24px 24px;
+  }
+  [data-variant="v4"] .stage .mockwrap { margin: 0; padding: 0; max-width: none; position: relative; z-index: 2; }
+  [data-variant="v4"] .stage .mock { box-shadow: 0 34px 64px -18px rgba(0,0,0,.6); }
+  [data-variant="v4"] .wires { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  [data-variant="v4"] .wires path { fill: none; stroke: rgba(255,255,255,.22); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  [data-variant="v4"] .wires path.main { stroke: rgba(138,155,255,.55); stroke-width: 1.6; }
+  [data-variant="v4"] .wires circle { fill: #8a9bff; }
+  [data-variant="v4"] .v4-chip {
+    position: absolute; z-index: 3; font: 500 11px/1.2 "SFMono-Regular", ui-monospace, monospace;
+    color: rgba(255,255,255,.8); background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.15); border-radius: 7px; padding: 7px 11px;
+    backdrop-filter: blur(4px);
+  }
+  [data-variant="v4"] .v4-wordwrap { overflow: hidden; margin-top: -10px; }
+  [data-variant="v4"] .v4-word {
+    font-size: clamp(110px, 21vw, 300px); font-weight: 800; letter-spacing: -.05em;
+    line-height: .8; text-align: center; color: rgba(20,24,31,.065);
+    transform: translateY(26%); user-select: none; white-space: nowrap;
+  }
+  @media (max-width: 820px) {
+    [data-variant="v4"] .stage { padding: 20px 16px 24px; margin: 24px auto 48px; }
+    [data-variant="v4"] .v4-chip, [data-variant="v4"] .wires { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -538,14 +570,14 @@
   (function () {
     var v = document.documentElement.dataset.variant;
     var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var order = ['v1', 'v2', 'v3'];
+    var order = ['v1', 'v2', 'v3', 'v4'];
     var bar = document.createElement('div');
     bar.className = 'switchbar';
     bar.innerHTML = '<span class="plabel">PROTOTYPE</span>';
     order.forEach(function (p, i) {
       var a = document.createElement('a');
       a.href = '?variant=' + p[0];
-      a.textContent = p.toUpperCase() + ' ' + ['entrance', 'pointer', 'scene'][i];
+      a.textContent = p.toUpperCase() + ' ' + ['entrance', 'pointer', 'scene', 'stage'][i];
       if (p === v) a.className = 'on';
       bar.appendChild(a);
     });
@@ -609,6 +641,75 @@
           cta.style.transform = Math.hypot(dx, dy) < 160 ? 'translate(' + dx * .22 + 'px,' + dy * .22 + 'px)' : '';
         });
       }
+    }
+
+    if (v === 'v4') {
+      var mockwrap = document.querySelector('.mockwrap');
+      var stage = document.createElement('div');
+      stage.className = 'stage';
+      mockwrap.parentNode.insertBefore(stage, mockwrap);
+      stage.appendChild(mockwrap);
+
+      var chips = [
+        ['Do you ship to Portugal?', 'left', '5.5%', 40],
+        ["Where's my order?", 'left', '18%', 86],
+        ['Can I get a bulk quote?', 'left', '7.5%', 132],
+        ['Sara · topic #12', 'right', '5.5%', 40],
+        ['Mike · topic #11', 'right', '13%', 88],
+        ['Tom · topic #7', 'right', '5%', 134]
+      ];
+      chips.forEach(function (c) {
+        var el = document.createElement('div');
+        el.className = 'v4-chip';
+        el.textContent = c[0];
+        el.style[c[1]] = c[2];
+        el.style.top = c[3] + 'px';
+        stage.appendChild(el);
+      });
+      var hub = document.createElement('div');
+      hub.className = 'v4-chip';
+      hub.textContent = 'worker · edge';
+      hub.style.left = '50%';
+      hub.style.top = '96px';
+      hub.style.transform = 'translateX(-50%)';
+      stage.appendChild(hub);
+
+      var NS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class', 'wires');
+      svg.setAttribute('viewBox', '0 0 1160 700');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      var paths = [
+        { d: 'M 140,58 C 170,112 250,152 292,205', dur: '3.4s', begin: '0s' },
+        { d: 'M 288,102 C 302,132 306,170 306,205', dur: '3s', begin: '-1.4s' },
+        { d: 'M 168,150 C 205,172 260,188 292,205', dur: '3.8s', begin: '-2.2s' },
+        { d: 'M 309,208 C 450,52 710,52 851,208', dur: '3.6s', begin: '-0.6s', main: true },
+        { d: 'M 851,205 C 900,150 1010,80 1058,64', dur: '3.4s', begin: '-0.8s' },
+        { d: 'M 851,205 C 882,158 945,118 990,106', dur: '3s', begin: '-2s' },
+        { d: 'M 851,205 C 922,178 1012,150 1088,148', dur: '3.8s', begin: '-1.2s' }
+      ];
+      paths.forEach(function (p) {
+        var path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', p.d);
+        if (p.main) path.setAttribute('class', 'main');
+        svg.appendChild(path);
+        var dot = document.createElementNS(NS, 'circle');
+        dot.setAttribute('r', p.main ? '5' : '3.5');
+        var am = document.createElementNS(NS, 'animateMotion');
+        am.setAttribute('dur', p.dur);
+        am.setAttribute('begin', p.begin);
+        am.setAttribute('repeatCount', 'indefinite');
+        am.setAttribute('path', p.d);
+        dot.appendChild(am);
+        svg.appendChild(dot);
+      });
+      stage.insertBefore(svg, stage.firstChild);
+
+      var wordwrap = document.createElement('div');
+      wordwrap.className = 'v4-wordwrap';
+      wordwrap.innerHTML = '<div class="v4-word">chatflare</div>';
+      var footer = document.querySelector('footer');
+      footer.parentNode.insertBefore(wordwrap, footer);
     }
   })();
 </script>
