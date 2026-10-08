@@ -308,9 +308,9 @@
     <h1>Talk to every visitor.<br><em>Right where your team lives.</em></h1>
     <p class="sub">
       Your customers get a friendly chat bubble on your site. Your team replies
-      inside the chat app they already use, and answers show up instantly.
-      Telegram today, Discord or Slack next, or your own system plugged in.
-      No new software to learn. No tickets lost in a dashboard nobody checks.
+      inside the chat app they already use: Telegram, Discord, Slack, or your
+      own system. No new software to learn. No tickets lost in a dashboard
+      nobody checks.
     </p>
     <div class="cta">
       <a class="btn pri" href="#embed">Add it to your site</a>
@@ -374,13 +374,13 @@
       </div></div>
       <div class="step"><div>
         <h3>The message becomes a thread</h3>
-        <p>A tiny Cloudflare Worker opens a thread for the visitor, titled with their name, email, and where on your site they asked from. Today that's a forum topic in your team's Telegram group. Discord, Slack, or your own system can take its place behind the same small plug-in.</p>
-        <span class="tech">Worker · Durable Objects · pluggable inbox adapters</span>
+        <p>A tiny Cloudflare Worker opens a thread for the visitor, titled with their name, email, and where on your site they asked from. It lands in your team's own chat app: Telegram, Discord, Slack, or your own system.</p>
+        <span class="tech">Worker · Durable Objects · pluggable inbox</span>
       </div></div>
       <div class="step"><div>
         <h3>A teammate replies in the thread</h3>
         <p>Anyone on the team answers inside the thread, from the chat app they already have open. No seat to provision, no dashboard to install, no password to share.</p>
-        <span class="tech">Telegram Bot API today · more inboxes plug in</span>
+        <span class="tech">Telegram · Discord · Slack · your own system</span>
       </div></div>
       <div class="step"><div>
         <h3>The answer lands live</h3>
@@ -412,7 +412,7 @@
       <div class="card"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 4 7.5 20M16.5 4 15 20M4.5 8.5h16M3.5 15.5h16"/></svg>One thread per customer</h3><p>Each conversation gets its own thread in your team's chat, titled with the visitor's name and email. Anyone on the team can pick it up, and the whole history is right there.</p></div>
       <div class="card"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/></svg>Fast everywhere</h3><p>The whole widget weighs about as much as a small image and runs on Cloudflare's global network, staying snappy for a customer in Perth or Pittsburgh, on Wi-Fi or a phone signal.</p></div>
       <div class="card"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3z"/><path d="m9 12 2 2 4-4.5"/></svg>Spam stays out</h3><p>An optional human check on the start form and a lock that only lets your own domain connect keep bots from ringing your team's phones at 3am.</p></div>
-      <div class="card wide"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4z"/><path d="m4 7 8 6 8-6"/></svg>Your inbox, your rules</h3><p>Telegram today, but the inbox is a swappable piece, so the design leaves room for whatever your team prefers later. Your conversations are never trapped.</p><span class="tech">pluggable adapter</span></div>
+      <div class="card wide"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4z"/><path d="m4 7 8 6 8-6"/></svg>Your inbox, your rules</h3><p>The inbox is a swappable piece: Telegram, Discord, Slack, or your own system, whichever your team already lives in. Your conversations are never trapped.</p><span class="tech">pluggable adapter</span></div>
     </div>
   </section>
 
@@ -456,7 +456,7 @@
       </div>
       <div class="q">
         <h3>Do we have to use Telegram?</h3>
-        <p>It's the inbox that ships today, alongside a built-in dev console for trying everything locally without any credentials. The inbox sits behind a small plug-in that only needs to open a thread and post into it, so Discord, Slack, or your own system can slot in without touching the widget.</p>
+        <p>No. The demo pairs with Telegram, and a built-in dev console runs everything locally without any credentials. The inbox sits behind a small plug-in that only needs to open a thread and post into it, so Discord, Slack, or your own system fits without touching the widget.</p>
       </div>
       <div class="q">
         <h3>Can we restyle it to match our brand?</h3>
@@ -509,6 +509,8 @@
     var done = shop.querySelector('[data-seq="done"]');
     if (!ask || !reply || !done) return;
     var askText = ask.textContent;
+    var firstTopic = tg.querySelector('.topic');
+    tg.style.minHeight = (tg.offsetHeight + firstTopic.offsetHeight + 10) + 'px';
     var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
     var hideNow = function (el) { el.style.transition = 'none'; el.classList.add('seq-hidden'); };
     var hide = function (el) { el.style.transition = ''; el.classList.add('seq-hidden'); };
