@@ -1,4 +1,9 @@
-# chatflare
+# Onflare Chat
+
+Live chat for your website, answered from Telegram. Part of the
+[Onflare](https://onflare.dev) umbrella of infrastructure primitives you deploy
+into your own Cloudflare account — source-available under the
+[Onflare Source License](LICENSE). Repo codename: `chatflare`.
 
 A lightweight support chat widget — the "drop Intercom, keep the conversation"
 idea from
@@ -108,3 +113,9 @@ Embed on any site:
 
 Reconnects pass `?session=<sessionId>` on `/api/ws`; inbound agent replies hit
 `POST /webhook/telegram` (verified via `X-Telegram-Bot-Api-Secret-Token`).
+
+## License
+
+[Onflare Source License 1.0](LICENSE). Production use of this version is free
+under the Production Use Grant while the product is in beta; read the license
+for the exact terms. Product page: [onflare.dev/chat](https://onflare.dev/chat).
