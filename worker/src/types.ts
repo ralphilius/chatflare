@@ -13,6 +13,11 @@ export interface Env {
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
   DEV_CONSOLE_TOKEN?: string;
+  /** Bootstrap secret for the operator dashboard. Once the password is changed
+   *  in the dashboard it only remains as the recovery path — rotate it and
+   *  redeploy to force-reset a forgotten password. */
+  ADMIN_INITIAL_PASSWORD?: string;
+  CF_VERSION_METADATA?: { id: string; tag: string; timestamp: string };
 }
 
 export interface VisitorInfo {

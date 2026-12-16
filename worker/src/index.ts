@@ -12,6 +12,10 @@
 
 import type { Env } from "./types.ts";
 import { parseTelegramUpdate, type TelegramUpdate } from "./adapters/telegram.ts";
+import { telegramAdapter } from "./adapters/telegram.ts";
+import { devAdapter } from "./adapters/dev.ts";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, sha256Hex } from "./admin-auth.ts";
+import type { RouterDO as RouterDOClass } from "./router-do.ts";
 
 export { ChatSessionDO } from "./session-do.ts";
 export { RouterDO } from "./router-do.ts";
@@ -61,6 +65,20 @@ function sessionStub(env: Env, sessionId: string): DurableObjectStub {
 
 function routerStub(env: Env): DurableObjectStub {
   return env.ROUTER.get(env.ROUTER.idFromName("router"));
+}
+
+/** The router as a typed RPC object — auth methods are plain async methods. */
+function routerRpc(env: Env): RouterDOClass {
+  return routerStub(env) as unknown as RouterDOClass;
+}
+
+function bearerToken(request: Request): string | null {
+  const header = request.headers.get("Authorization") ?? "";
+  return header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : null;
+}
+
+function dashError(status: number, code: string, message: string): Response {
+  return Response.json({ error: { code, message } }, { status });
 }
 
 export default {
@@ -142,6 +160,168 @@ export default {
       } catch {
         return new Response("unauthorized", { status: 401 });
       }
+    }
+
+    // --- operator dashboard API ---------------------------------------------
+    // Same-origin operator surface: bearer-token auth, no cookies, so no CSRF
+    // exposure and no CORS headers — cross-origin pages can neither send the
+    // token nor read responses. Unauthenticated requests get 401/404 shapes
+    // that reveal nothing about whether a credential exists.
+    if (path.startsWith("/dashboard/api/")) {
+      const now = new Date().toISOString();
+      const router = routerRpc(env);
+
+      if (path === "/dashboard/api/login" && request.method === "POST") {
+        let body: { password?: unknown };
+        try {
+          body = (await request.json()) as { password?: unknown };
+        } catch {
+          return dashError(400, "bad_request", "Expected a JSON body.");
+        }
+        const password = body.password;
+        if (typeof password !== "string" || password.length === 0 || password.length > MAX_PASSWORD_LENGTH) {
+          return dashError(400, "bad_request", "Missing password.");
+        }
+        const bootstrapPassword = env.ADMIN_INITIAL_PASSWORD && env.ADMIN_INITIAL_PASSWORD.length > 0
+          ? env.ADMIN_INITIAL_PASSWORD
+          : null;
+        const result = await router.adminLogin({
+          password,
+          bootstrapPassword,
+          bootstrapFingerprint: bootstrapPassword === null
+            ? null
+            : await sha256Hex(`onflare-chat-admin-bootstrap:${bootstrapPassword}`),
+          bootstrapVersionTimestamp: bootstrapPassword === null
+            ? null
+            : env.CF_VERSION_METADATA?.timestamp ?? null,
+          now,
+        });
+        if (result.status === "not_configured") {
+          return dashError(503, "admin_not_configured", "The dashboard is not configured. Set the ADMIN_INITIAL_PASSWORD secret and redeploy.");
+        }
+        if (result.status === "locked") {
+          return dashError(429, "admin_login_locked", "Too many failed attempts. Try again in 15 minutes.");
+        }
+        if (result.status === "invalid") {
+          return dashError(401, "invalid_admin_password", "Incorrect password.");
+        }
+        if (result.status === "credential_changed") {
+          return dashError(409, "credential_changed", "The credential changed while logging in. Try again.");
+        }
+        return Response.json({
+          sessionToken: result.sessionToken,
+          expiresAt: result.expiresAt,
+          passwordChangeRequired: result.passwordChangeRequired,
+        });
+      }
+
+      if (path === "/dashboard/api/change-password" && request.method === "POST") {
+        let body: { currentPassword?: unknown; nextPassword?: unknown };
+        try {
+          body = (await request.json()) as { currentPassword?: unknown; nextPassword?: unknown };
+        } catch {
+          return dashError(400, "bad_request", "Expected a JSON body.");
+        }
+        // Knowing the current password is the authentication for this call —
+        // the same lockout protects it. The fresh session it returns is the
+        // only one left valid afterwards.
+        const { currentPassword, nextPassword } = body;
+        if (typeof currentPassword !== "string" || currentPassword.length === 0 || currentPassword.length > MAX_PASSWORD_LENGTH) {
+          return dashError(400, "bad_request", "Missing current password.");
+        }
+        if (typeof nextPassword !== "string" || nextPassword.length < MIN_PASSWORD_LENGTH || nextPassword.length > MAX_PASSWORD_LENGTH) {
+          return dashError(400, "bad_request", `New password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+        }
+        const result = await router.adminChangePassword({ currentPassword, nextPassword, now });
+        if (result.status === "not_configured") {
+          return dashError(503, "admin_not_configured", "The dashboard is not configured. Set the ADMIN_INITIAL_PASSWORD secret and redeploy.");
+        }
+        if (result.status === "locked") {
+          return dashError(429, "admin_login_locked", "Too many failed attempts. Try again in 15 minutes.");
+        }
+        if (result.status === "invalid_current") {
+          return dashError(401, "invalid_current_password", "The current password is incorrect.");
+        }
+        if (result.status === "credential_changed") {
+          return dashError(409, "credential_changed", "The credential changed while updating. Log in again.");
+        }
+        return Response.json({ sessionToken: result.sessionToken, expiresAt: result.expiresAt });
+      }
+
+      // Everything below requires a live session. /me answers for any valid
+      // session — it is how the UI learns whether it must force the password
+      // change — while the rest need full admin scope: a session minted before
+      // a forced password change is deliberately useless there.
+      const token = bearerToken(request);
+      const session = token ? await router.adminAuthenticate(token, now) : null;
+      if (!session) return dashError(401, "unauthorized", "Not signed in.");
+
+      if (path === "/dashboard/api/me" && request.method === "GET") {
+        return Response.json({ ok: true, scope: session.scope, passwordChangeRequired: session.passwordChangeRequired });
+      }
+
+      if (session.scope !== "admin" || session.passwordChangeRequired) {
+        return dashError(403, "password_change_required", "The password must be changed before the dashboard is usable.");
+      }
+
+      if (path === "/dashboard/api/logout" && request.method === "POST") {
+        await router.adminLogout(token!, now);
+        return Response.json({ ok: true });
+      }
+
+      if (path === "/dashboard/api/sessions" && request.method === "GET") {
+        return Response.json(await router.listSessions());
+      }
+
+      const threadMatch = path.match(/^\/dashboard\/api\/thread\/([0-9a-f]+)(\/reply)?$/);
+      if (threadMatch) {
+        let stub: DurableObjectStub;
+        try {
+          stub = sessionStub(env, threadMatch[1]);
+        } catch {
+          return dashError(400, "bad_request", "Invalid session id.");
+        }
+        if (!threadMatch[2] && request.method === "GET") {
+          return stub.fetch("https://session/history");
+        }
+        if (threadMatch[2] && request.method === "POST") {
+          let body: { text?: unknown; agentName?: unknown };
+          try {
+            body = (await request.json()) as { text?: unknown; agentName?: unknown };
+          } catch {
+            return dashError(400, "bad_request", "Expected a JSON body.");
+          }
+          const agentName = typeof body.agentName === "string" && body.agentName.trim()
+            ? body.agentName.trim().slice(0, 80)
+            : "Support";
+          const inbound = await stub.fetch("https://session/inbound", {
+            method: "POST",
+            body: JSON.stringify({ text: typeof body.text === "string" ? body.text : "", agentName }),
+          });
+          if (!inbound.ok) return inbound;
+
+          // Mirror the reply into the team inbox thread (Telegram topic) so the
+          // external record stays complete even when the team answers from the
+          // dashboard. Best-effort: the visitor already has the reply, a mirror
+          // failure must not fail the send — it is reported instead.
+          let mirrored = false;
+          let mirrorError: string | null = null;
+          try {
+            const summary = await router.getSessionSummary(threadMatch[1]);
+            if (summary?.threadId) {
+              const adapter = env.INBOX_ADAPTER === "telegram" ? telegramAdapter : devAdapter;
+              if (adapter.ownsThread(summary.threadId)) {
+                await adapter.postMessage(env, summary.threadId, { name: agentName, text: String(body.text) });
+                mirrored = true;
+              }
+            }
+          } catch (err) {
+            mirrorError = (err as Error).message;
+          }
+          return Response.json({ ok: true, mirrored, mirrorError });
+        }
+      }
+      return dashError(404, "not_found", "Not found.");
     }
 
     // --- dev console API -----------------------------------------------------

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Onflare Chat — dashboard</title>
+  <link rel="stylesheet" href="/dashboard/dash.css">
+</head>
+<body>
+  <!-- Login: shown when there is no valid session. -->
+  <div id="view-login" class="center-wrap" hidden>
+    <form id="loginform" class="card login-card">
+      <h1>Operator dashboard</h1>
+      <p class="dim">Sign in with the admin password. On first run that is the
+        <code>ADMIN_INITIAL_PASSWORD</code> secret — you will set a new password immediately after.</p>
+      <label class="fld">
+        <span>Password</span>
+        <input id="loginpass" type="password" autocomplete="current-password" required autofocus>
+      </label>
+      <p class="err" id="loginerr" hidden></p>
+      <button type="submit" class="btn pri block">Sign in</button>
+    </form>
+  </div>
+
+  <!-- Forced (or voluntary) password change. -->
+  <div id="view-change" class="center-wrap" hidden>
+    <form id="changeform" class="card login-card">
+      <h1>Set a new password</h1>
+      <p class="dim" id="changehint">The bootstrap password must be replaced before the dashboard is usable.
+        It stays valid as the recovery path only.</p>
+      <label class="fld">
+        <span>Current password</span>
+        <input id="changecur" type="password" autocomplete="current-password" required>
+      </label>
+      <label class="fld">
+        <span>New password <em class="dim">(10+ characters)</em></span>
+        <input id="changenext" type="password" autocomplete="new-password" minlength="10" required>
+      </label>
+      <label class="fld">
+        <span>Repeat new password</span>
+        <input id="changerep" type="password" autocomplete="new-password" minlength="10" required>
+      </label>
+      <p class="err" id="changeerr" hidden></p>
+      <button type="submit" class="btn pri block">Change password</button>
+      <button type="button" class="btn ghost block" id="changecancel" hidden>Cancel</button>
+    </form>
+  </div>
+
+  <!-- Console: sessions + thread. -->
+  <div id="view-console" class="wrap" hidden>
+    <header class="topbar">
+      <div class="brand">Onflare Chat <span class="dim">· operator dashboard</span></div>
+      <div class="topactions">
+        <label class="namewrap" title="The name visitors see on your replies">
+          <span class="dim">Replying as</span>
+          <input id="agentname" type="text" maxlength="80" spellcheck="false">
+        </label>
+        <button class="btn ghost" id="pwbtn" type="button">Password</button>
+        <button class="btn ghost" id="logoutbtn" type="button">Sign out</button>
+      </div>
+    </header>
+    <main class="console">
+      <aside id="sessions" class="sessions"></aside>
+      <section id="thread" class="thread">
+        <div class="empty" id="threadempty">Select a conversation.</div>
+        <div id="threadview" hidden>
+          <div class="threadhead">
+            <div>
+              <div class="tname" id="tname"></div>
+              <div class="tmail dim" id="tmail"></div>
+            </div>
+          </div>
+          <div id="msgs" class="msgs"></div>
+          <form id="replyform" class="reply">
+            <input id="replytext" type="text" placeholder="Reply to visitor…" autocomplete="off" maxlength="2000" required>
+            <button type="submit" class="btn pri">Send</button>
+          </form>
+          <p class="err" id="replyerr" hidden></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/dashboard/dash.js"></script>
+</body>
+</html>

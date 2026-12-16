@@ -35,6 +35,8 @@ visitor's site                       Cloudflare                        Telegram
 - Auto-reconnect with exponential backoff (2s → 4s → 8s → 16s → 30s cap)
 - Optional Cloudflare Turnstile on the start form (env-flagged)
 - Input sanitising, length caps, origin allow-list
+- Operator dashboard (`/dashboard/`) — password login, live session list,
+  full histories, and replies that reach the visitor and mirror into Telegram
 - Dev adapter + agent console (`/agent.html`) for zero-credential local runs
 
 ## Develop
@@ -68,12 +70,31 @@ deploy. `INBOX_ADAPTER` and `TELEGRAM_CHAT_ID` are therefore dashboard-only;
 Secrets (`wrangler secret put` or `.dev.vars` locally):
 
 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`,
-`DEV_CONSOLE_TOKEN` (`/api/dev/*` requires this token on any non-localhost host
-and stays open only under `wrangler dev` on localhost).
+`ADMIN_INITIAL_PASSWORD` (dashboard bootstrap — without it login does not
+exist), `DEV_CONSOLE_TOKEN` (`/api/dev/*` requires this token on any
+non-localhost host and stays open only under `wrangler dev` on localhost).
 
 Deploy with `npm run deploy` (runs the widget build itself via `[build].command`)
 or connect the repo to Workers Builds — a bare `npx wrangler deploy` works
 because `wrangler.toml` lives at the repo root.
+
+## Operator dashboard
+
+`/dashboard/` is the operator surface: sign in, see every conversation as it
+happens, read full histories, and reply. Replies reach the visitor instantly
+and are mirrored into the Telegram topic, so the external record stays
+complete whichever surface the team answers from.
+
+- First sign-in uses the `ADMIN_INITIAL_PASSWORD` secret and forces an
+  immediate password change (10+ characters). After the change, the bootstrap
+  password is dead for logins — it remains only as the recovery path: rotate
+  the secret and redeploy, and the first login with the new bootstrap password
+  resets the credential (provably-newer deploys only, so a rollback can't
+  resurrect it).
+- Passwords are PBKDF2-hashed, sessions are 12-hour bearer tokens stored only
+  as hashes, and five failed attempts lock sign-in for 15 minutes.
+- The dashboard is bearer-token API + static assets, no cookies — there is no
+  CSRF surface and no CORS exposure.
 
 ## Go live on Telegram
 

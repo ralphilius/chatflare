@@ -37,6 +37,12 @@ TURNSTILE_SITE_KEY = ""
 #                               bearer token. Set this if you ever deploy with
 #                               INBOX_ADAPTER="dev" — those endpoints expose
 #                               every session's messages.
+#   ADMIN_INITIAL_PASSWORD    - bootstrap password for the operator dashboard
+#                               at /dashboard/. Required for login to exist at
+#                               all. You are forced to change it on first
+#                               login; afterwards it only serves as the
+#                               recovery path (rotate + redeploy to reset a
+#                               forgotten password).
 
 # Preview deployments (`npx wrangler preview`, run by Workers Builds on every
 # branch) do NOT inherit production settings — everything they need goes here.
@@ -73,6 +79,12 @@ class_name = "RouterDO"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["ChatSessionDO", "RouterDO"]
+
+# Lets the dashboard's bootstrap-password recovery path prove ordering: a
+# rotated ADMIN_INITIAL_PASSWORD only resets the credential when it arrives on
+# a provably newer deploy, so a rollback can't resurrect it.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
 
 [assets]
 directory = "demo"

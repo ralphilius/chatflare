@@ -24,7 +24,9 @@ export interface InboxAdapter {
    */
   ensureThread(env: Env, sessionId: string, user: VisitorInfo): Promise<string>;
 
-  /** Deliver a visitor-authored message into the thread. */
+  /** Deliver a message into the thread — visitor-authored on the way in, and
+   *  agent-authored when a dashboard reply is mirrored so the external record
+   *  stays complete. The `name` field carries the author either way. */
   postMessage(
     env: Env,
     threadId: string,
